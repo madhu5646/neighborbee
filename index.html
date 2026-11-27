@@ -414,7 +414,8 @@ function myCard(j,posted){
  let actions='';
  if(posted){
   if(j.status==='open')actions=`<button class="btn ghost" data-act="cancel" data-id="${j.id}">Cancel task</button>`;
-  if(j.status==='accepted'||j.status==='done')actions=`<button class="btn dark" data-act="confirm" data-id="${j.id}">Work done — confirm${j.status==='done'?'':' completed'}</button>`;
+  if(j.status==='accepted'||j.status==='done')actions=`<button class="btn dark" data-act="confirm" data-id="${j.id}">${c&&c.upi?`Work done — confirm &amp; pay ${rs(j.pay)}`:'Work done — confirm'}</button>`;
+  if(j.status==='completed'&&j.worker_id)actions=`<button class="btn ghost" data-act="payupi" data-id="${j.id}">Pay ${rs(j.pay)} via UPI</button>`;
  }else{
   if(j.status==='accepted')actions=`<button class="btn dark" data-act="done" data-id="${j.id}">Mark job done</button><button class="btn ghost" data-act="withdraw" data-id="${j.id}">Withdraw</button>`;
  }
@@ -436,6 +437,15 @@ function locBlock(j,posted){
  return `<div class="contact" style="display:block"><span class="mut">Location</span><br><b>${x.address?esc(x.address)+', ':''}${esc(j.area)}</b>${!posted?` · ${dtxt(j)} away`:''}
   ${!posted?`<div class="btns"><a class="btn" href="${esc(dirLink(j))}" target="_blank" rel="noopener">Get directions</a><button class="btn ghost" type="button" data-act="showmap" data-id="${j.id}">Show on map</button></div>`:''}</div>`;
 }
+async function payJob(j){
+ let c=S.contacts[j.id];
+ if(!c||c.upi===undefined){const {data}=await sb.rpc('get_job_contact',{p_job:j.id});c=S.contacts[j.id]=data?.[0]||{phone:''}}
+ const name=j.worker?.full_name||c.full_name||'worker';
+ if(!c.upi){toast(`${name} hasn't added a UPI ID. Pay by cash or ask for their UPI ID.`);return}
+ const link=upiLink(c.upi,name,j.pay,j.title);
+ if(isMobile){window.__nbLastUpi=link;toast(`Opening your UPI app to pay ${name} ${rs(j.pay)}…`);setTimeout(()=>{location.href=link},300)}
+ else{try{await navigator.clipboard.writeText(c.upi)}catch(e){}toast(`Pay ${rs(j.pay)} to UPI ID ${c.upi} (copied). Open NeighborBee on your phone to pay in one tap.`)}
+}
 function payBlock(j,other,c){
  if(!c)return '';
  if(!c.upi)return `<p class="mut" style="margin:8px 0 0">${esc(other||'The worker')} hasn't added a UPI ID. Pay by cash, or ask them for their UPI ID.</p>`;
@@ -443,7 +453,7 @@ function payBlock(j,other,c){
  return `<div class="sheet" style="background:var(--soft)"><b>Pay ${esc(other||'worker')} ${rs(j.pay)}</b>
   <p class="mut" style="margin:4px 0 0">UPI ID: <b style="color:var(--ink)">${esc(c.upi)}</b></p>
   <div class="btns">${isMobile?`<a class="btn" href="${esc(link)}">Pay ${rs(j.pay)} via UPI</a>`:''}<button class="btn ghost" type="button" data-act="copyupi" data-upi="${esc(c.upi)}">Copy UPI ID</button></div>
-  <p class="mut" style="margin:8px 0 0">${isMobile?'Opens GPay, PhonePe, Paytm or any UPI app with the amount filled in.':'Open NeighborBee on your phone to pay in one tap, or pay to this UPI ID from any UPI app.'} After paying, tap “Work done — confirm”.</p></div>`;
+  <p class="mut" style="margin:8px 0 0">${isMobile?'Opens GPay, PhonePe, Paytm or any UPI app with the amount filled in.':'Open NeighborBee on your phone to pay in one tap, or pay to this UPI ID from any UPI app.'} Or just tap “Work done — confirm &amp; pay” below — it opens your UPI app for you.</p></div>`;
 }
 function meView(){
  const s=S.stats||{};
@@ -508,6 +518,7 @@ $('body').addEventListener('click',async e=>{
  const id=+a.dataset.id,act=a.dataset.act;
  if(act==='close'){S.sel=null;renderAll();return}
  if(act==='showmap'){const j=S.jobs.find(x=>x.id===id);if(j){map.setView([P(j).lat,P(j).lng],17);if(innerWidth<860)$('map').scrollIntoView({behavior:'smooth'})}return}
+ if(act==='payupi'){const j=S.jobs.find(x=>x.id===id);if(j)payJob(j);return}
  if(act==='copyupi'){try{await navigator.clipboard.writeText(a.dataset.upi);toast('UPI ID copied')}catch(e){toast('UPI ID: '+a.dataset.upi)}return}
  if(act==='usegps'){if(!locate.done){locate(true);toast('Getting your location…');return}S.pick={...S.pos};drawPick();map.setView([S.pos.lat,S.pos.lng],16);renderAll();return}
  if(act==='contact'){const {data,error}=await sb.rpc('get_job_contact',{p_job:id});if(error){toast(error.message);return}S.contacts[id]=data?.[0]||{phone:''};renderPanel();return}
@@ -515,7 +526,10 @@ $('body').addEventListener('click',async e=>{
  a.disabled=true;const {error}=await sb.rpc(fn,{p_job:id});a.disabled=false;
  if(error){toast(error.message);loadAll();return}
  const msg={accept:'Accepted! The poster has been notified.',done:'Marked done. The poster will confirm.',confirm:'Task completed. Please rate your helper.',cancel:'Task cancelled',withdraw:'You withdrew from the task'}[act];
- toast(msg);if(act==='accept'){S.tab='mine';S.mineView='working'}await loadAll();
+ toast(msg);if(act==='accept'){S.tab='mine';S.mineView='working'}
+ const job=S.jobs.find(x=>x.id===id);
+ await loadAll();
+ if(act==='confirm'&&job)payJob(job);
 });
 }
 
