@@ -177,6 +177,7 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
     <form id="profForm">
       <label class="f" for="pfName">Full name</label><input class="i" id="pfName" required maxlength="60" autocomplete="name">
       <label class="f" for="pfPhone">Mobile number</label><input class="i" id="pfPhone" required inputmode="tel" autocomplete="tel" placeholder="98xxxxxxxx" pattern="[0-9+ ]{10,15}">
+      <label class="f" for="pfUpi">UPI ID <span class="mut">(optional — so posters can pay you in one tap)</span></label><input class="i" id="pfUpi" maxlength="270" autocapitalize="off" autocomplete="off" placeholder="yourname@okhdfcbank">
       <label class="f" for="pfArea">Your area</label><input class="i" id="pfArea" required maxlength="60" placeholder="e.g. HSR Layout, Bengaluru">
       <p class="err" id="profErr" role="alert"></p>
       <button class="btn" type="submit">Save and continue</button>
@@ -222,6 +223,9 @@ const icon=c=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const STATUS={open:'Open',accepted:'Accepted',done:'Marked done',completed:'Completed',cancelled:'Cancelled'};
 const stTag=s=>`<span class="status s-${s}">${STATUS[s]||esc(s)}</span>`;
 const DEFAULT_POS={lat:12.9716,lng:77.5946};
+const UPI_RE=/^[A-Za-z0-9._-]{2,200}@[A-Za-z0-9]{2,64}$/;
+const isMobile=/android|iphone|ipad|ipod/i.test(navigator.userAgent);
+const upiLink=(upi,name,amt,note)=>`upi://pay?pa=${upi}&pn=${encodeURIComponent((name||'NeighborBee helper').slice(0,40))}&am=${Number(amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent(('NeighborBee '+note).replace(/[^\w .,-]/g,'').slice(0,50))}`;
 function km(a,b){const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dg=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' d ago'};
 
@@ -231,9 +235,9 @@ else{
 const sb=window.supabase.createClient(CFG.url,CFG.anonKey);
 const S={user:null,profile:null,jobs:[],rated:new Set(),tab:'post',sel:null,mineView:'posted',
  worker:ls.get('nb-worker',true),cat:'all',q:'',radius:ls.get('nb-radius',10),pos:ls.get('nb-pos',DEFAULT_POS),
- pick:null,stats:null,contacts:{},prevStatus:{}};
+ pick:null,stats:null,contacts:{},prevStatus:{},mine:{}};
 const dtxt=j=>{const d=km(S.pos,j);return d<1?Math.round(d*1000)+' m':d.toFixed(1)+' km'};
-const FRESH=()=>({jobs:[],rated:new Set(),tab:'post',sel:null,mineView:'posted',pick:null,stats:null,contacts:{},prevStatus:{},q:''});
+const FRESH=()=>({jobs:[],rated:new Set(),tab:'post',sel:null,mineView:'posted',pick:null,stats:null,contacts:{},prevStatus:{},q:'',mine:{}});
 let map,markers=L.layerGroup(),meMarker,pickMarker,channel,signUp=false;
 
 /* ---------- auth ---------- */
@@ -267,10 +271,11 @@ async function onSession(session){
 }
 $('profForm').addEventListener('submit',async e=>{
  e.preventDefault();$('profErr').textContent='';
- const full_name=$('pfName').value.trim(),phone=$('pfPhone').value.replace(/\s+/g,''),area=$('pfArea').value.trim();
+ const full_name=$('pfName').value.trim(),phone=$('pfPhone').value.replace(/\s+/g,''),area=$('pfArea').value.trim(),upi=$('pfUpi').value.trim()||null;
+ if(upi&&!UPI_RE.test(upi)){$('profErr').textContent='That UPI ID doesn\'t look right. It should look like name@bank.';return}
  const p=await sb.from('profiles').upsert({id:S.user.id,full_name,area});
  if(p.error){$('profErr').textContent=p.error.message;return}
- const c=await sb.from('contacts').upsert({user_id:S.user.id,phone});
+ const c=await sb.from('contacts').upsert({user_id:S.user.id,phone,upi});
  if(c.error){$('profErr').textContent=c.error.message.includes('check')?'Enter a valid 10-digit mobile number.':c.error.message;return}
  S.profile={id:S.user.id,full_name,area};startApp();
 });
@@ -301,11 +306,12 @@ function pinIcon(color){return L.divIcon({className:'',iconSize:[36,46],iconAnch
 async function loadAll(){
  if(!S.user||!S.profile)return;
  const uid=S.user.id;
- const [jr,rr,st]=await Promise.all([
+ const [jr,rr,st,mc]=await Promise.all([
   sb.from('jobs').select('*,poster:profiles!jobs_poster_id_fkey(full_name),worker:profiles!jobs_worker_id_fkey(full_name)')
     .or(`status.eq.open,poster_id.eq.${uid},worker_id.eq.${uid}`).order('created_at',{ascending:false}).limit(500),
   sb.from('ratings').select('job_id').eq('rater_id',uid),
-  sb.rpc('user_stats',{p_user:uid})]);
+  sb.rpc('user_stats',{p_user:uid}),
+  sb.from('contacts').select('phone,upi').eq('user_id',uid).maybeSingle()]);
  if(!S.user||S.user.id!==uid)return;
  if(jr.error){toast(jr.error.message);return}
  // notify on status changes of my jobs
@@ -316,8 +322,10 @@ async function loadAll(){
    if(j.worker_id===uid&&j.status==='completed')toast(`${j.poster?.full_name||'Poster'} confirmed — you earned ${rs(j.pay)}`);
   }
   S.prevStatus[j.id]=j.status}
- S.jobs=jr.data;S.rated=new Set((rr.data||[]).map(r=>r.job_id));S.stats=(st.data||[])[0]||null;
+ S.jobs=jr.data;S.rated=new Set((rr.data||[]).map(r=>r.job_id));S.stats=(st.data||[])[0]||null;S.mine=mc.data||{};
  renderAll();
+ const need=S.jobs.filter(j=>(j.poster_id===uid||j.worker_id===uid)&&['accepted','done'].includes(j.status)&&!S.contacts[j.id]);
+ if(need.length){await Promise.all(need.map(async j=>{const {data}=await sb.rpc('get_job_contact',{p_job:j.id});S.contacts[j.id]=data?.[0]||{phone:''}}));if(S.user&&S.user.id===uid)renderPanel()}
 }
 
 /* ---------- render ---------- */
@@ -411,7 +419,18 @@ function myCard(j,posted){
  return `<div class="sheet${S.sel===j.id?' hl':''}" style="margin-top:0"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${esc(j.title)}</h3><span class="pay">${rs(j.pay)}</span></div>
  <p class="mut" style="margin:4px 0 8px">${esc(j.area)} · ${esc(j.schedule||'')} · ${ago(j.created_at)}</p>${stTag(j.status)}
  ${showContact&&other?`<div class="contact"><span>${posted?'Worker':'Poster'}: <b>${esc(other)}</b></span>${c?(c.phone?`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:'<span class="mut">No number</span>'):`<button class="btn ghost sm" data-act="contact" data-id="${j.id}">Show number</button>`}</div>`:''}
+ ${posted&&['accepted','done'].includes(j.status)?payBlock(j,other,c):''}
+ ${!posted&&j.status==='accepted'&&!S.mine.upi?'<p class="mut" style="margin:8px 0 0">Add your UPI ID in Profile so the poster can pay you in one tap.</p>':''}
  ${note}${actions?`<div class="btns">${actions}</div>`:''}${rate}</div>`;
+}
+function payBlock(j,other,c){
+ if(!c)return '';
+ if(!c.upi)return `<p class="mut" style="margin:8px 0 0">${esc(other||'The worker')} hasn't added a UPI ID. Pay by cash, or ask them for their UPI ID.</p>`;
+ const link=upiLink(c.upi,other,j.pay,j.title);
+ return `<div class="sheet" style="background:var(--soft)"><b>Pay ${esc(other||'worker')} ${rs(j.pay)}</b>
+  <p class="mut" style="margin:4px 0 0">UPI ID: <b style="color:var(--ink)">${esc(c.upi)}</b></p>
+  <div class="btns">${isMobile?`<a class="btn" href="${esc(link)}">Pay ${rs(j.pay)} via UPI</a>`:''}<button class="btn ghost" type="button" data-act="copyupi" data-upi="${esc(c.upi)}">Copy UPI ID</button></div>
+  <p class="mut" style="margin:8px 0 0">${isMobile?'Opens GPay, PhonePe, Paytm or any UPI app with the amount filled in.':'Open NeighborBee on your phone to pay in one tap, or pay to this UPI ID from any UPI app.'} After paying, tap “Work done — confirm”.</p></div>`;
 }
 function meView(){
  const s=S.stats||{};
@@ -423,7 +442,8 @@ function meView(){
  <h3 style="margin-top:18px">Edit profile</h3>
  <form id="editForm"><label class="f" for="eName">Full name</label><input class="i" id="eName" required maxlength="60" value="${esc(S.profile.full_name)}">
  <label class="f" for="eArea">Area</label><input class="i" id="eArea" maxlength="60" value="${esc(S.profile.area||'')}">
- <label class="f" for="ePhone">Mobile number</label><input class="i" id="ePhone" inputmode="tel" pattern="[0-9+ ]{10,15}" placeholder="Leave blank to keep current">
+ <label class="f" for="ePhone">Mobile number</label><input class="i" id="ePhone" inputmode="tel" pattern="[0-9+ ]{10,15}" placeholder="${esc(S.mine.phone||'')}">
+ <label class="f" for="eUpi">UPI ID <span class="mut">(posters pay you here)</span></label><input class="i" id="eUpi" maxlength="270" autocapitalize="off" autocomplete="off" placeholder="yourname@okhdfcbank" value="${esc(S.mine.upi||'')}">
  <p class="err" id="editErr" role="alert"></p><button class="btn ghost" type="submit">Save changes</button></form>`;
 }
 
@@ -457,8 +477,11 @@ $('body').addEventListener('submit',async e=>{
   const err=$('editErr');err.textContent='';
   const full_name=$('eName').value.trim(),area=$('eArea').value.trim(),phone=$('ePhone').value.replace(/\s+/g,'');
   const p=await sb.from('profiles').update({full_name,area}).eq('id',S.user.id);if(p.error){err.textContent=p.error.message;return}
-  if(phone){const c=await sb.from('contacts').upsert({user_id:S.user.id,phone});if(c.error){err.textContent='Enter a valid mobile number.';return}}
-  S.profile={...S.profile,full_name,area};toast('Profile saved');renderAll();
+  const upi=$('eUpi').value.trim()||null;
+  if(upi&&!UPI_RE.test(upi)){err.textContent='That UPI ID doesn\'t look right. It should look like name@bank.';return}
+  const c=await sb.from('contacts').update({...(phone?{phone}:{}),upi}).eq('user_id',S.user.id);
+  if(c.error){err.textContent=phone?'Enter a valid mobile number.':c.error.message;return}
+  S.profile={...S.profile,full_name,area};S.mine={...S.mine,upi,...(phone?{phone}:{})};toast('Profile saved');renderAll();
  }
 });
 $('body').addEventListener('click',async e=>{
@@ -470,6 +493,7 @@ $('body').addEventListener('click',async e=>{
  const a=e.target.closest('[data-act]');if(!a)return;
  const id=+a.dataset.id,act=a.dataset.act;
  if(act==='close'){S.sel=null;renderAll();return}
+ if(act==='copyupi'){try{await navigator.clipboard.writeText(a.dataset.upi);toast('UPI ID copied')}catch(e){toast('UPI ID: '+a.dataset.upi)}return}
  if(act==='usegps'){if(!locate.done){locate(true);toast('Getting your location…');return}S.pick={...S.pos};drawPick();map.setView([S.pos.lat,S.pos.lng],16);renderAll();return}
  if(act==='contact'){const {data,error}=await sb.rpc('get_job_contact',{p_job:id});if(error){toast(error.message);return}S.contacts[id]=data?.[0]||{phone:''};renderPanel();return}
  const fn={accept:'accept_job',done:'mark_job_done',confirm:'confirm_job',cancel:'cancel_job',withdraw:'withdraw_job'}[act];if(!fn)return;
