@@ -1,7 +1,8 @@
-// NeighborBee service worker: caches the app shell so it opens offline and can be installed.
-const CACHE = 'nbee-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest',
-  './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png'];
+// NeighborBee service worker: makes the app installable and opens it offline.
+// Live data (Supabase) and map tiles always go to the network.
+const CACHE = 'nbee-v2';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png'];
+const CDN = ['unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,18 +15,25 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  // Network first for pages (so updates show up), cache first for everything else.
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(r => {
-      const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r;
-    }).catch(() => caches.match('./index.html')));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Own files (incl. config.js): network first so updates show, cache as offline fallback.
+  if (url.origin === self.location.origin) {
+    e.respondWith(fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return r;
+    }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
     return;
   }
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
-    if (r.ok && (r.type === 'basic' || r.type === 'cors')) {
-      const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy));
-    }
-    return r;
-  })));
+
+  // Pinned libraries and fonts: cache first.
+  if (CDN.includes(url.hostname)) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
+      if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return r;
+    })));
+  }
+  // Everything else (Supabase API, realtime, map tiles): browser default, never cached here.
 });
