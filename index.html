@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NeighborBee</title>
 <meta name="theme-color" content="#F6C01E">
-<meta name="description" content="NeighborBee — post small jobs nearby or earn by doing them.">
+<meta name="description" content="NeighborBee — hyperlocal task marketplace. Post short tasks or earn by doing them nearby.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -18,107 +18,147 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#15130e);--ink:light-dark(#1a1710,#f4efe2);--mut:light-dark(#6b6556,#a9a290);
 --line:light-dark(#ebe6d8,#2e2a20);--card:light-dark(#ffffff,#1e1b14);--soft:light-dark(#fbf7ea,#211d14);
---honey:#F6C01E;--honeyd:#d9a400;--dark:#1a1710;--ok:#1f9d55;--bad:#c2410c}
+--honey:#F6C01E;--honeyd:#d9a400;--dark:#1a1710;--ok:#1f9d55;--bad:#c2410c;--blue:#2c6db3}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--honey);outline-offset:2px}
-header.site{display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1000;flex-wrap:wrap}
+a{color:inherit}
+header.site{display:flex;align-items:center;gap:8px;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1000;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;margin-right:auto}
 .logo b{color:var(--honeyd)}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;white-space:nowrap;min-height:40px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-weight:700;font-size:14px;white-space:nowrap;min-height:38px}
 .chip.y{background:var(--honey);color:var(--dark);border-color:var(--honeyd)}
-h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+.chip.d{background:var(--dark);color:#fff;border-color:var(--dark)}
+.role{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:3px}
+.role button{border:0;background:none;border-radius:99px;padding:6px 14px;font-weight:700;font-size:13px;color:var(--mut);min-height:32px}
+.role button[aria-pressed=true]{background:var(--dark);color:#fff}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.02em}
-h2{font-size:22px;letter-spacing:-.01em}
-h3{font-size:17px}
+h2{font-size:21px;letter-spacing:-.01em}
+h3{font-size:16px}
 .mut{color:var(--mut);font-size:14px}
+.sm{font-size:13px}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 6px}
-.i{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;font-size:16px;min-height:46px}
-textarea.i{min-height:72px;resize:vertical}
+.i{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 13px;font-size:16px;min-height:44px}
+textarea.i{min-height:70px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:12px;padding:11px 16px;min-height:46px;font-weight:700;background:var(--honey);color:var(--dark);width:100%;font-size:16px;text-decoration:none}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--honey);color:var(--dark);width:100%;font-size:15px;text-decoration:none;text-align:center}
 .btn:hover{filter:brightness(1.06)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:var(--soft);border:1px solid var(--line);color:var(--ink)}
 .btn.dark{background:var(--dark);color:#fff}
-.btn.sm{min-height:40px;padding:8px 12px;font-size:14px;width:auto}
-.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btns .btn{flex:1 1 140px}
+.btn.red{background:#fde8df;color:var(--bad);border:1px solid #f6c3ad}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:13px;width:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btns>.btn{flex:1 1 140px}
 .err{color:var(--bad);font-size:14px;margin:8px 0 0;min-height:1em}
-/* landing / auth */
 .land{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,420px);gap:clamp(24px,5vw,64px);max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px);align-items:center}
 .land p.lead{font-size:18px;color:var(--mut);max-width:52ch;margin:14px 0 22px}
 .steps{display:grid;gap:14px}
 .steps div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
 .steps b.n{width:36px;height:36px;border-radius:50%;background:var(--honey);color:var(--dark);display:grid;place-items:center}
-.card{border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--card);box-shadow:0 12px 40px #0000000f}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
-.seg button{border:0;background:none;border-radius:9px;padding:9px;font-weight:700;font-size:14px;min-height:40px;color:var(--mut)}
+.card{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--card);box-shadow:0 12px 40px #0000000f}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px;font-weight:700;font-size:13px;min-height:38px;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0001}
-/* app */
-.app{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);height:calc(100vh - 62px);height:calc(100dvh - 62px)}
+.app{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);height:calc(100vh - 60px);height:calc(100dvh - 60px)}
 .panel{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden;background:var(--bg)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
-.tabs button{border:0;background:none;padding:12px 4px;font-weight:700;font-size:12.5px;color:var(--mut);min-height:48px;position:relative}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:12px 4px;font-weight:700;font-size:13px;color:var(--mut);min-height:46px;position:relative}
 .tabs button[aria-selected=true]{background:var(--honey);color:var(--dark)}
-.tabs .badge{position:absolute;top:6px;right:8px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;line-height:18px}
+.badge{position:absolute;top:5px;right:8px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;line-height:18px}
 .body{overflow-y:auto;padding:16px;flex:1}
 #map{width:100%;height:100%;background:#e9ece4}
 .mapwrap{position:relative}
-.mapnote{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:500;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:0 4px 14px #0002;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.mapnote{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:500;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:700;font-size:13px;box-shadow:0 4px 14px #0002;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 .locate{position:absolute;right:12px;bottom:24px;z-index:500;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);box-shadow:0 4px 14px #0002;display:grid;place-items:center}
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
-.sw{width:50px;height:28px;border-radius:99px;border:0;background:#c9c3b2;position:relative;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
-.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{left:25px}
-.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);min-height:46px}
-.search input{border:0;background:none;flex:1;font-size:16px;padding:10px 0;outline:none}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);min-height:44px}
+.search input{border:0;background:none;flex:1;font-size:16px;padding:9px 0;outline:none}
 .filters{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
-.filters button,.filters select{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;min-height:36px}
+.filters button,.filters select{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;min-height:34px}
 .filters button[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
 .list{display:grid;gap:10px;margin-top:10px}
 .job{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);text-align:left;width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
-.job.sel{box-shadow:0 0 0 2px var(--honey) inset;border-color:var(--honeyd)}
-.ic{width:40px;height:40px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--honeyd)}
-.ic svg{width:22px;height:22px}
+.job:hover{border-color:var(--honeyd)}
+.ic{width:40px;height:40px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--honeyd);font-weight:800}
 .job .t{font-weight:700;font-size:15px;line-height:1.25}
 .job .m{font-size:13px;color:var(--mut)}
-.pay{font-weight:800;white-space:nowrap}
-.sheet{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card);margin-top:10px}
+.pay{font-weight:800;white-space:nowrap;text-align:right}
+.pay small{display:block;font-weight:600;color:var(--mut);font-size:11px}
+.sheet{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card);margin-top:12px}
+.sheet.soft{background:var(--soft)}
 .sheet.hl{border-color:var(--honeyd);box-shadow:0 8px 24px #0000001a}
-.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0 0}
 .kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .status{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;background:var(--soft)}
-.s-open{background:#fff4cc;color:#7a5b00;border-color:#f3dc85}
-.s-accepted,.s-done{background:#e3f0ff;color:#174f8f;border-color:#b9d5f5}
-.s-completed{background:#dcf5e6;color:#14663a;border-color:#a8e0bf}
-.s-cancelled{background:#f3f0ea;color:#6b6556}
-.empty{text-align:center;padding:22px 10px;color:var(--mut);font-size:14px}
-.big{font-size:clamp(32px,6vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-.stats div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px}
-.stats b{display:block;font-size:22px}
+.s-open,.s-pending,.s-due,.s-reported{background:#fff4cc;color:#7a5b00;border-color:#f3dc85}
+.s-selected,.s-booked,.s-done,.s-paid,.s-under_review,.s-answered{background:#e3f0ff;color:#174f8f;border-color:#b9d5f5}
+.s-completed,.s-confirmed,.s-approved,.s-verified,.s-settled,.s-closed,.s-refunded{background:#dcf5e6;color:#14663a;border-color:#a8e0bf}
+.s-cancelled,.s-rejected,.s-withdrawn,.s-void,.s-none{background:#f3f0ea;color:#6b6556}
+.s-refund_due,.s-enforced,.s-suspended{background:#fde8df;color:#9a3412;border-color:#f6c3ad}
+.vbadge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:var(--ok);vertical-align:middle}
+.vbadge svg{width:14px;height:14px}
+.stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0 4px}
+.stepper div{height:6px;border-radius:9px;background:var(--line)}
+.stepper div.on{background:var(--honey)}
+.stepl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:10.5px;color:var(--mut);font-weight:600}
+.split{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px;margin-top:8px}
+.split b{text-align:right}
+.split .tot{border-top:1px solid var(--line);padding-top:4px;font-weight:800}
+.chat{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;padding:8px;background:var(--soft);border-radius:12px;margin-top:8px}
+.msg{max-width:82%;padding:7px 11px;border-radius:14px;font-size:14px;background:var(--card);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#fff4cc;border-color:#f3dc85;color:#1a1710}
+.msg.sys{align-self:center;background:none;border:0;color:var(--mut);font-size:12.5px;text-align:center;max-width:95%}
+.msg small{display:block;font-size:11px;color:var(--mut)}
+.chatin{display:flex;gap:6px;margin-top:6px}.chatin input{flex:1}
 .stars{display:flex;gap:2px}
-.stars button{border:0;background:none;width:38px;height:38px;color:#d6cfbd;padding:0}
+.stars button{border:0;background:none;width:36px;height:36px;color:#d6cfbd;padding:0}
 .stars button.on{color:var(--honey)}
-.contact{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
-.contact a{font-weight:700;color:var(--ink)}
+.contact{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;flex-wrap:wrap}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+button.tag[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.tl{list-style:none;padding:0;margin:8px 0 0;font-size:13px}
+.tl li{padding:4px 0 4px 14px;border-left:2px solid var(--line);position:relative}
+.tl li::before{content:"";position:absolute;left:-5px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--honeyd)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stats div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px}
+.stats b{display:block;font-size:21px}
+.big{font-size:clamp(30px,6vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.banner{background:#fde8df;color:#9a3412;border:1px solid #f6c3ad;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-bottom:10px}
+.empty{text-align:center;padding:22px 10px;color:var(--mut);font-size:14px}
 .pinbee{width:36px;height:46px;filter:drop-shadow(0 3px 3px #0004)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;z-index:3000;box-shadow:0 10px 30px #0004;display:none;max-width:90vw}
 .toast.on{display:block}
 .setup{max-width:640px;margin:40px auto;padding:0 16px}
-.setup code{background:var(--soft);padding:2px 6px;border-radius:6px}
+.admin{max-width:1240px;margin:0 auto;padding:18px max(3vw,12px) 40px}
+.admin .seg{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.kpis div{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.kpis b{display:block;font-size:26px;letter-spacing:-.01em}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.t th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td.n{text-align:right;white-space:nowrap}
 footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;color:var(--mut);font-size:13px}
 @media(max-width:860px){
  .land{grid-template-columns:1fr}
- .app{grid-template-columns:1fr;grid-template-rows:44vh auto;height:auto}
- .mapwrap{order:-1;height:44vh;min-height:280px}
+ .app{grid-template-columns:1fr;grid-template-rows:40vh auto;height:auto}
+ .mapwrap{order:-1;height:40vh;min-height:260px}
  .panel{border-right:0;border-top:1px solid var(--line);overflow:visible}
  .body{overflow:visible}
- .tabs{position:sticky;top:61px;z-index:900;background:var(--bg)}
+ .tabs{position:sticky;top:58px;z-index:900;background:var(--bg)}
 }
-@media(max-width:480px){header.site{flex-wrap:nowrap;gap:6px}.logo{font-size:18px;gap:5px}.logo svg{width:28px;height:28px}.chip{padding:6px 10px;font-size:13px;min-height:36px}}
+@media(max-width:560px){
+ header.site{gap:6px}.logo{font-size:18px}.logo svg{width:28px;height:28px}
+ .chip{padding:5px 10px;font-size:12.5px;min-height:34px}.role button{padding:5px 10px;font-size:12px}
+ .hide-s{display:none!important}
+ table.stack thead{display:none}table.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}
+ table.stack td{border:0;padding:2px 0;display:flow-root}table.stack td::before{content:attr(data-l);float:left;width:7em;color:var(--mut);font-size:12px}
+ table.stack td.n{text-align:left}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="config.js"></script>
@@ -126,31 +166,29 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
 <body>
 <header class="site">
   <a class="logo" href="./" aria-label="NeighborBee home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><use href="#bee"/></svg><span>Neighbor<b>Bee</b></span></a>
-  <button class="chip y" id="installBtn" type="button" hidden>Install app</button>
-  <button class="chip" id="earnChip" type="button" hidden>Earned ₹0</button>
-  <button class="chip" id="signOutBtn" type="button" hidden>Sign out</button>
+  <div class="role" id="roleSw" role="group" aria-label="Mode" hidden><button type="button" data-role="poster" aria-pressed="true">Poster</button><button type="button" data-role="worker" aria-pressed="false">Worker</button></div>
+  <button class="chip d" id="adminBtn" type="button" hidden>Admin</button>
+  <button class="chip y" id="installBtn" type="button" hidden>Install</button>
+  <button class="chip hide-s" id="earnChip" type="button" hidden>Earned ₹0</button>
+  <button class="chip hide-s" id="signOutBtn" type="button" hidden>Sign out</button>
 </header>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <g id="bee"><ellipse cx="14" cy="13" rx="7" ry="5" fill="#fff" stroke="#1a1710" stroke-width="1.5"/><ellipse cx="25" cy="12" rx="7" ry="5" fill="#fff" stroke="#1a1710" stroke-width="1.5"/><ellipse cx="20" cy="24" rx="12" ry="10" fill="#F6C01E" stroke="#1a1710" stroke-width="2"/><path d="M13 17q7-3 14 0v3q-7-3-14 0zM9 24q11-3 22 0v3.5q-11-3-22 0z" fill="#1a1710"/><circle cx="16" cy="30" r="1.4" fill="#1a1710"/><circle cx="24" cy="30" r="1.4" fill="#1a1710"/></g>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/><path d="M8 12l3 3 5-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
-<!-- setup needed -->
-<section id="vSetup" class="setup" hidden>
-  <h2>Almost ready</h2>
-  <p>NeighborBee isn't connected to its database yet. Open <code>config.js</code> and paste the Supabase project URL and anon key, then reload.</p>
-</section>
+<section id="vSetup" class="setup" hidden><h2>Almost ready</h2><p>NeighborBee isn't connected to its database yet. Add the Supabase project URL and anon key to <code>config.js</code>.</p></section>
 
-<!-- landing + auth -->
 <section id="vAuth" hidden>
   <div class="land">
     <div>
       <h1>Get small jobs done by people next door</h1>
-      <p class="lead">Post a task with a payout, a neighbour nearby picks it up, and you pay them directly when it's done.</p>
+      <p class="lead">Post a short task with a payout. Neighbours nearby apply, you pick the right person, agree the scope in chat, and settle when it's done.</p>
       <div class="steps">
-        <div><b class="n">1</b><span><b>Post a task.</b> <span class="mut">Say what you need, where, when and what you'll pay.</span></span></div>
-        <div><b class="n">2</b><span><b>A neighbour accepts.</b> <span class="mut">People in Worker Mode see tasks near them, sorted by distance.</span></span></div>
-        <div><b class="n">3</b><span><b>Done, paid, rated.</b> <span class="mut">Confirm the work, pay by UPI or cash, and rate each other.</span></span></div>
+        <div><b class="n">1</b><span><b>Post a task.</b> <span class="mut">Only your locality is shown until you choose a worker.</span></span></div>
+        <div><b class="n">2</b><span><b>Review applicants.</b> <span class="mut">See ratings, skills and KYC-verified badges, then select one.</span></span></div>
+        <div><b class="n">3</b><span><b>Book, complete, settle.</b> <span class="mut">Lock the terms, pay by UPI after the work — 90% to the worker, 10% NeighborBee.</span></span></div>
       </div>
     </div>
     <div class="card">
@@ -169,31 +207,24 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
   </div>
 </section>
 
-<!-- profile setup -->
 <section id="vProfile" class="setup" hidden>
   <div class="card">
     <h2>Set up your profile</h2>
-    <p class="mut">Your phone number is only shown to the person you're doing a task with.</p>
+    <p class="mut">Your mobile number and UPI ID are only shared with the person you're doing a task with.</p>
     <form id="profForm">
       <label class="f" for="pfName">Full name</label><input class="i" id="pfName" required maxlength="60" autocomplete="name">
       <label class="f" for="pfPhone">Mobile number</label><input class="i" id="pfPhone" required inputmode="tel" autocomplete="tel" placeholder="98xxxxxxxx" pattern="[0-9+ ]{10,15}">
-      <label class="f" for="pfUpi">UPI ID <span class="mut">(optional — so posters can pay you in one tap)</span></label><input class="i" id="pfUpi" maxlength="270" autocapitalize="off" autocomplete="off" placeholder="yourname@okhdfcbank">
-      <label class="f" for="pfArea">Your area</label><input class="i" id="pfArea" required maxlength="60" placeholder="e.g. HSR Layout, Bengaluru">
+      <label class="f" for="pfUpi">UPI ID <span class="mut">(optional — to receive payments)</span></label><input class="i" id="pfUpi" maxlength="270" autocapitalize="off" autocomplete="off" placeholder="yourname@okhdfcbank">
+      <label class="f" for="pfArea">Your locality</label><input class="i" id="pfArea" required maxlength="60" placeholder="e.g. HSR Layout, Bengaluru">
       <p class="err" id="profErr" role="alert"></p>
       <button class="btn" type="submit">Save and continue</button>
     </form>
   </div>
 </section>
 
-<!-- main app -->
 <main id="vApp" class="app" hidden>
   <section class="panel" aria-label="NeighborBee">
-    <div class="tabs" role="tablist">
-      <button role="tab" data-tab="post" aria-selected="true">Post</button>
-      <button role="tab" data-tab="browse" aria-selected="false">Browse</button>
-      <button role="tab" data-tab="mine" aria-selected="false">My jobs<span class="badge" id="mineBadge" hidden></span></button>
-      <button role="tab" data-tab="me" aria-selected="false">Profile</button>
-    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
     <div class="body" id="body"></div>
   </section>
   <section class="mapwrap" aria-label="Map">
@@ -203,7 +234,9 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
   </section>
 </main>
 
-<footer id="foot"><span>NeighborBee — Connecting neighbours, completing tasks</span><span>Payments are made directly between neighbours. NeighborBee doesn't hold money.</span></footer>
+<section id="vAdmin" class="admin" hidden></section>
+
+<footer id="foot"><span>NeighborBee — hyperlocal task marketplace</span><span>Payments are made directly by UPI: 90% to the worker, 10% NeighborBee.</span></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -214,33 +247,45 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3600)}
-const show=v=>['vSetup','vAuth','vProfile','vApp'].forEach(id=>$(id).hidden=id!==v);
-
-const CATS={home:'Home & cleaning',garden:'Garden',pets:'Pets',errand:'Errands',repair:'Repairs',beauty:'Beauty',tech:'Tech help',tutor:'Tutoring',other:'Other'};
-const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',garden:'<path d="M12 21V11M12 11c0-4 3-7 8-7 0 5-3 8-8 7zM12 14c0-3-2-6-7-6 0 4 3 6 7 6z"/>',pets:'<circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3z"/>',errand:'<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',repair:'<path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z"/>',beauty:'<circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/>',tech:'<rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/>',tutor:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>',other:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'};
-const icon=c=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[c]||ICON.other}</svg>`;
-const STATUS={open:'Open',accepted:'Accepted',done:'Marked done',completed:'Completed',cancelled:'Cancelled'};
-const stTag=s=>`<span class="status s-${s}">${STATUS[s]||esc(s)}</span>`;
-const DEFAULT_POS={lat:12.9716,lng:77.5946};
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),4200)}
+const show=v=>['vSetup','vAuth','vProfile','vApp','vAdmin'].forEach(id=>$(id).hidden=id!==v);
 const UPI_RE=/^[A-Za-z0-9._-]{2,200}@[A-Za-z0-9]{2,64}$/;
 const isMobile=/android|iphone|ipad|ipod/i.test(navigator.userAgent);
-const upiLink=(upi,name,amt,note)=>`upi://pay?pa=${upi}&pn=${encodeURIComponent((name||'NeighborBee helper').slice(0,40))}&am=${Number(amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent(('NeighborBee '+note).replace(/[^\w .,-]/g,'').slice(0,50))}`;
+const upiLink=(upi,name,amt,note)=>`upi://pay?pa=${upi}&pn=${encodeURIComponent((name||'NeighborBee').slice(0,40))}&am=${Number(amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent(('NeighborBee '+note).replace(/[^\w .,-]/g,'').slice(0,50))}`;
+const DEFAULT_POS={lat:12.9716,lng:77.5946};
 function km(a,b){const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dg=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' d ago'};
+const ago=t=>{if(!t)return '';const s=(Date.now()-new Date(t))/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' d ago'};
+const dt=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+const JOB_ST={open:'Open',selected:'Worker selected',booked:'Booked',done:'Completion submitted',completed:'Completed',cancelled:'Cancelled'};
+const APP_ST={pending:'Applied',selected:'Selected',rejected:'Not selected',withdrawn:'Withdrawn'};
+const LED_ST={due:'Due',paid:'Marked paid',confirmed:'Confirmed',refund_due:'Refund due',refunded:'Refunded',void:'Void'};
+const KYC_ST={none:'Not verified',pending:'Under review',verified:'Verified',rejected:'Rejected'};
+const DSP_ST={reported:'1 · Reported',under_review:'2 · Under review',settled:'3 · Settled',enforced:'4 · Enforced',closed:'Closed'};
+const DSP_REASON={not_done:'Work not done',poor_quality:'Poor quality',payment:'Payment issue',no_show:'No-show',safety:'Safety concern',other:'Other'};
+const DSP_DEC={release_to_worker:'Release payment to worker',refund_to_poster:'Refund to poster',split:'Split / partial',no_action:'No action'};
+const EVT={created:'Task posted',edited:'Task edited',applied:'New application',application_withdrawn:'Application withdrawn',worker_selected:'Worker selected, terms proposed',terms_updated:'Terms updated',booking_confirmed:'Booking confirmed & locked',booking_declined:'Worker declined booking',selection_undone:'Selection undone',completion_submitted:'Worker submitted completion',completed:'Poster confirmed completion',cancelled:'Task cancelled',cancelled_by_admin:'Cancelled by admin',payment_marked_paid:'Payment marked paid',payment_confirmed:'Payment confirmed',dispute_reported:'Dispute reported',dispute_under_review:'Dispute under review',dispute_settled:'Dispute settled',dispute_enforced:'Dispute enforcement applied'};
+const st=(map,s)=>`<span class="status s-${esc(s)}">${esc(map[s]||s)}</span>`;
+const vb=p=>p&&p.kyc_status==='verified'?`<span class="vbadge" title="KYC verified"><svg><use href="#shield"/></svg>Verified</span>`:'';
+const initials=s=>esc(String(s||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
 
 const CFG=window.NB_CONFIG||{};
 if(!CFG.url||!CFG.anonKey||!window.supabase){show('vSetup');}
 else{
 const sb=window.supabase.createClient(CFG.url,CFG.anonKey);
-const S={user:null,profile:null,jobs:[],rated:new Set(),tab:'post',sel:null,mineView:'posted',
- worker:ls.get('nb-worker',true),cat:'all',q:'',radius:ls.get('nb-radius',10),pos:ls.get('nb-pos',DEFAULT_POS),
- pick:null,stats:null,contacts:{},prevStatus:{},mine:{},exact:{}};
+const FRESH=()=>({contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],
+  cats:[],settings:{},detail:null,chat:{},events:{},pick:null,editing:null,selecting:null,admin:{tab:'overview',users:[],data:{}},prevStatus:{}});
+const S=Object.assign(FRESH(),{user:null,profile:null,role:ls.get('nb-role','poster'),tab:null,view:'app',pos:ls.get('nb-pos',DEFAULT_POS),
+  radius:ls.get('nb-radius',5),locality:'',matchBy:'near',q:'',cat:'all'});
+let map,markers=L.layerGroup(),meMarker,pickMarker,channel,signUp=false;
 const P=j=>S.exact[j.id]||j;
 const dtxt=j=>{const e=!!S.exact[j.id],d=km(S.pos,P(j));return (e?'':'~')+(d<1?(e?Math.round(d*1000)+' m':'<1 km'):d.toFixed(1)+' km')};
 const dirLink=j=>{const x=P(j);return `https://www.google.com/maps/dir/?api=1&destination=${x.lat.toFixed(6)},${x.lng.toFixed(6)}&travelmode=driving`};
-const FRESH=()=>({jobs:[],rated:new Set(),tab:'post',sel:null,mineView:'posted',pick:null,stats:null,contacts:{},prevStatus:{},q:'',mine:{},exact:{}});
-let map,markers=L.layerGroup(),meMarker,pickMarker,channel,signUp=false;
+const pct=()=>Number(S.settings.commission_pct||10);
+const split=fee=>{const c=Math.round(fee*pct()/100);return {worker:fee-c,commission:c}};
+const catLabel=k=>(S.cats.find(c=>c.key===k)||{}).label||k;
+const person=id=>S.people[id]||{full_name:'Neighbour'};
+const pname=id=>esc(person(id).full_name);
+const isAdmin=()=>!!S.profile?.is_admin;
 
 /* ---------- auth ---------- */
 function setMode(up){signUp=up;$('modeIn').setAttribute('aria-pressed',!up);$('modeUp').setAttribute('aria-pressed',up);$('nameRow').hidden=!up;$('aName').required=up;
@@ -250,22 +295,19 @@ $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('authBtn');btn.disabled=true;$('authErr').textContent='';
  const email=$('aEmail').value.trim(),password=$('aPass').value;
  try{
-  if(signUp){
-   const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:$('aName').value.trim()},emailRedirectTo:location.origin+location.pathname}});
-   if(error)throw error;
-   if(!data.session){$('authErr').style.color='var(--ok)';$('authErr').textContent='Account created. Check your email to confirm it, then sign in.';setMode(false)}
-  }else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
- }catch(err){$('authErr').style.color='';$('authErr').textContent=err.message==='Invalid login credentials'?'Wrong email or password.':err.message}
+  if(signUp){const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:$('aName').value.trim()},emailRedirectTo:location.origin+location.pathname}});
+   if(error)throw error;if(!data.session){$('authErr').style.color='var(--ok)';$('authErr').textContent='Account created. Check your email to confirm it, then sign in.';setMode(false)}}
+  else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+ }catch(err){$('authErr').style.color='';$('authErr').textContent=/Invalid login/i.test(err.message)?'Wrong email or password.':err.message}
  btn.disabled=false;
 });
-$('signOutBtn').onclick=async()=>{await sb.auth.signOut()};
-
+$('signOutBtn').onclick=()=>sb.auth.signOut();
 sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onSession(session),0)});
 async function onSession(session){
  const u=session?.user||null;
  if(u&&S.user&&u.id===S.user.id)return;
- S.user=u;$('signOutBtn').hidden=!u;$('earnChip').hidden=!u;
- if(!u){if(channel){sb.removeChannel(channel);channel=null}clearTimeout(startApp.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();if(pickMarker){pickMarker.remove();pickMarker=null}setMode(false);show('vAuth');$('foot').hidden=false;return}
+ S.user=u;['signOutBtn','earnChip'].forEach(id=>$(id).hidden=!u);$('roleSw').hidden=!u;
+ if(!u){if(channel){sb.removeChannel(channel);channel=null}clearTimeout(loadAll.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();$('adminBtn').hidden=true;setMode(false);show('vAuth');$('foot').hidden=false;return}
  const {data,error}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
  if(error){toast(error.message);return}
  if(!data){$('pfName').value=u.user_metadata?.full_name||'';show('vProfile');return}
@@ -275,261 +317,529 @@ $('profForm').addEventListener('submit',async e=>{
  e.preventDefault();$('profErr').textContent='';
  const full_name=$('pfName').value.trim(),phone=$('pfPhone').value.replace(/\s+/g,''),area=$('pfArea').value.trim(),upi=$('pfUpi').value.trim()||null;
  if(upi&&!UPI_RE.test(upi)){$('profErr').textContent='That UPI ID doesn\'t look right. It should look like name@bank.';return}
- const p=await sb.from('profiles').upsert({id:S.user.id,full_name,area});
- if(p.error){$('profErr').textContent=p.error.message;return}
- const c=await sb.from('contacts').upsert({user_id:S.user.id,phone,upi});
- if(c.error){$('profErr').textContent=c.error.message.includes('check')?'Enter a valid 10-digit mobile number.':c.error.message;return}
- S.profile={id:S.user.id,full_name,area};startApp();
+ const p=await sb.from('profiles').upsert({id:S.user.id,full_name,area});if(p.error){$('profErr').textContent=p.error.message;return}
+ const c=await sb.from('contacts').upsert({user_id:S.user.id,phone,upi});if(c.error){$('profErr').textContent=/check/.test(c.error.message)?'Enter a valid 10-digit mobile number.':c.error.message;return}
+ const {data}=await sb.from('profiles').select('*').eq('id',S.user.id).maybeSingle();S.profile=data;startApp();
 });
 
-/* ---------- app start ---------- */
+/* ---------- start ---------- */
 function startApp(){
- show('vApp');$('foot').hidden=true;
+ $('adminBtn').hidden=!isAdmin();
+ if(!S.tab)S.tab=S.role==='poster'?'post':'find';
+ setView(S.view==='admin'&&isAdmin()?'admin':'app');
  if(!map){
-  map=L.map('map',{zoomControl:true}).setView([S.pos.lat,S.pos.lng],13);
+  map=L.map('map').setView([S.pos.lat,S.pos.lng],13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
   markers.addTo(map);
-  map.on('click',e=>{if(S.tab==='post'){S.pick={lat:e.latlng.lat,lng:e.latlng.lng};drawPick();renderPanel()}});
+  map.on('click',e=>{if(S.role==='poster'&&(S.tab==='post'||S.editing)){S.pick={lat:e.latlng.lat,lng:e.latlng.lng};drawPick();renderPanel()}});
   $('locateBtn').onclick=()=>locate(true);
  }
- setTimeout(()=>map.invalidateSize(),50);
+ setTimeout(()=>map.invalidateSize(),60);
  locate(false);loadAll();
- if(!channel){channel=sb.channel('jobs-live').on('postgres_changes',{event:'*',schema:'public',table:'jobs'},()=>{clearTimeout(startApp.t);startApp.t=setTimeout(loadAll,400)}).subscribe()}
+ if(!channel){channel=sb.channel('nb-live');['jobs','job_applications','bookings','messages','ledger','disputes'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(t==='messages'&&S.detail&&p.new?.job_id===S.detail)loadChat(S.detail);clearTimeout(loadAll.t);loadAll.t=setTimeout(loadAll,400)}));channel.subscribe()}
 }
+function setView(v){S.view=v;show(v==='admin'?'vAdmin':'vApp');$('foot').hidden=true;$('adminBtn').textContent=v==='admin'?'Back to app':'Admin';if(v==='admin')loadAdmin();else setTimeout(()=>map&&map.invalidateSize(),60)}
+$('adminBtn').onclick=()=>setView(S.view==='admin'?'app':'admin');
+$('roleSw').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;S.role=b.dataset.role;ls.set('nb-role',S.role);S.tab=S.role==='poster'?'post':'find';S.detail=null;S.editing=null;if(S.view==='admin')setView('app');renderAll()});
+$('earnChip').onclick=()=>{S.tab='me';S.detail=null;if(S.view==='admin')setView('app');renderAll()};
 function locate(fly){
- if(!navigator.geolocation){if(fly)toast('Location not available on this device');return}
+ if(!navigator.geolocation){if(fly)toast('Location is not available on this device');return}
  navigator.geolocation.getCurrentPosition(p=>{S.pos={lat:p.coords.latitude,lng:p.coords.longitude};ls.set('nb-pos',S.pos);drawMe();if(fly||!locate.done)map.setView([S.pos.lat,S.pos.lng],14);locate.done=true;renderAll()},
   ()=>{if(fly)toast('Allow location access to see tasks near you');drawMe()},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
 }
 function drawMe(){if(!map)return;if(meMarker)meMarker.remove();meMarker=L.circleMarker([S.pos.lat,S.pos.lng],{radius:8,color:'#fff',weight:3,fillColor:'#2c6db3',fillOpacity:1}).addTo(map).bindTooltip('You')}
-function drawPick(){if(pickMarker)pickMarker.remove();if(!S.pick)return;pickMarker=L.marker([S.pick.lat,S.pick.lng],{draggable:true,icon:pinIcon('#d9a400')}).addTo(map);pickMarker.on('dragend',e=>{const l=e.target.getLatLng();S.pick={lat:l.lat,lng:l.lng}})}
+function drawPick(){if(pickMarker)pickMarker.remove();pickMarker=null;if(!S.pick)return;pickMarker=L.marker([S.pick.lat,S.pick.lng],{draggable:true,icon:pinIcon('#d9a400')}).addTo(map);pickMarker.on('dragend',e=>{const l=e.target.getLatLng();S.pick={lat:l.lat,lng:l.lng}})}
 function pinIcon(color){return L.divIcon({className:'',iconSize:[36,46],iconAnchor:[18,44],html:`<svg class="pinbee" viewBox="0 0 36 46"><path d="M18 45C14 37 3 31 3 18A15 15 0 1 1 33 18C33 31 22 37 18 45Z" fill="${color}" stroke="#fff" stroke-width="2"/><g transform="translate(8,6) scale(.5)"><use href="#bee"/></g></svg>`})}
 
+/* ---------- data ---------- */
 async function loadAll(){
  if(!S.user||!S.profile)return;
  const uid=S.user.id;
- const [jr,rr,st,mc,pr]=await Promise.all([
-  sb.from('jobs').select('*,poster:profiles!jobs_poster_id_fkey(full_name),worker:profiles!jobs_worker_id_fkey(full_name)')
-    .or(`status.eq.open,poster_id.eq.${uid},worker_id.eq.${uid}`).order('created_at',{ascending:false}).limit(500),
+ const r=await Promise.all([
+  sb.from('jobs').select('*').or(`status.eq.open,poster_id.eq.${uid},worker_id.eq.${uid}`).order('created_at',{ascending:false}).limit(500),
+  sb.from('job_private').select('job_id,lat,lng,address'),
+  sb.from('job_applications').select('*').order('created_at',{ascending:false}),
+  sb.from('bookings').select('*'),
+  sb.from('ledger').select('*').order('created_at',{ascending:false}),
   sb.from('ratings').select('job_id').eq('rater_id',uid),
   sb.rpc('user_stats',{p_user:uid}),
   sb.from('contacts').select('phone,upi').eq('user_id',uid).maybeSingle(),
-  sb.from('job_private').select('job_id,lat,lng,address')]);
+  sb.rpc('application_counts'),
+  sb.from('categories').select('*').order('sort'),
+  sb.from('app_settings').select('*'),
+  sb.from('kyc_submissions').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
+  sb.from('disputes').select('*').order('created_at',{ascending:false}),
+  sb.from('support_requests').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
+  sb.from('profiles').select('*').eq('id',uid).maybeSingle()]);
  if(!S.user||S.user.id!==uid)return;
- if(jr.error){toast(jr.error.message);return}
- // notify on status changes of my jobs
- for(const j of jr.data){const prev=S.prevStatus[j.id];
-  if(prev&&prev!==j.status){
-   if(j.poster_id===uid&&j.status==='accepted')toast(`${j.worker?.full_name||'A neighbour'} accepted “${j.title}”`);
-   if(j.poster_id===uid&&j.status==='done')toast(`“${j.title}” marked done — please confirm`);
-   if(j.worker_id===uid&&j.status==='completed')toast(`${j.poster?.full_name||'Poster'} confirmed — you earned ${rs(j.pay)}`);
-  }
-  S.prevStatus[j.id]=j.status}
- S.jobs=jr.data;S.rated=new Set((rr.data||[]).map(r=>r.job_id));S.stats=(st.data||[])[0]||null;S.mine=mc.data||{};S.exact=Object.fromEntries((pr.data||[]).map(r=>[r.job_id,r]));
+ const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);return}
+ const [jr,pr,ar,br,lr,rr,st,mc,cr,cat,set,ky,ds,sp,me]=r.map(x=>x.data);
+ // also jobs I applied to that are no longer open (to show outcome)
+ const have=new Set(jr.map(j=>j.id)),extra=ar.filter(a=>!have.has(a.job_id)).map(a=>a.job_id);
+ let jobs=jr;if(extra.length){const x=await sb.from('jobs').select('*').in('id',[...new Set(extra)]);if(!x.error)jobs=jobs.concat(x.data)}
+ for(const j of jobs){const prev=S.prevStatus[j.id];if(prev&&prev!==j.status)notify(j,prev);S.prevStatus[j.id]=j.status}
+ Object.assign(S,{jobs,exact:Object.fromEntries(pr.map(x=>[x.job_id,x])),apps:ar,bookings:Object.fromEntries(br.map(b=>[b.job_id,b])),ledger:lr,
+  rated:new Set(rr.map(x=>x.job_id)),stats:(st||[])[0]||null,mine:mc||{},counts:Object.fromEntries((cr||[]).map(x=>[x.job_id,x.applicants])),
+  cats:cat,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),kyc:ky,disputes:ds,support:sp,profile:me||S.profile});
+ $('adminBtn').hidden=!isAdmin();
+ const ids=new Set();jobs.forEach(j=>{ids.add(j.poster_id);if(j.worker_id)ids.add(j.worker_id)});ar.forEach(a=>ids.add(a.worker_id));
+ const need=[...ids].filter(id=>id&&!S.people[id]);
+ if(need.length){const pp=await sb.from('profiles').select('id,full_name,area,skills,bio,kyc_status').in('id',need);if(!pp.error)pp.data.forEach(p=>S.people[p.id]=p)}
+ S.people[uid]=S.profile;
  renderAll();
- const need=S.jobs.filter(j=>(j.poster_id===uid||j.worker_id===uid)&&['accepted','done'].includes(j.status)&&!S.contacts[j.id]);
- if(need.length){await Promise.all(need.map(async j=>{const {data}=await sb.rpc('get_job_contact',{p_job:j.id});S.contacts[j.id]=data?.[0]||{phone:''}}));if(S.user&&S.user.id===uid)renderPanel()}
+ if(S.detail){loadChat(S.detail,true);loadEvents(S.detail)}
 }
+function notify(j,prev){
+ const uid=S.user.id,mine=j.poster_id===uid,work=j.worker_id===uid;
+ if(mine&&j.status==='done')toast(`“${j.title}”: worker submitted completion — please confirm`);
+ else if(mine&&j.status==='booked'&&prev==='selected')toast(`${pname(j.worker_id)} confirmed the booking for “${j.title}”`);
+ else if(work&&j.status==='selected')toast(`You were selected for “${j.title}” — review and confirm the booking`);
+ else if(work&&j.status==='completed')toast(`“${j.title}” confirmed complete — payment of ${rs(S.bookings[j.id]?.worker_amount||j.pay)} is due to you`);
+}
+async function loadChat(id,quiet){const j=S.jobs.find(x=>x.id===id);if(!j||!['selected','booked','done','completed'].includes(j.status)&&!isAdmin())return;
+ const {data,error}=await sb.from('messages').select('*').eq('job_id',id).order('created_at',{ascending:true}).limit(300);if(error)return;
+ const n=(S.chat[id]||[]).length;S.chat[id]=data;if(S.detail===id&&(!quiet||data.length!==n)){renderChatBox(id)}}
+async function loadEvents(id){const {data}=await sb.from('job_events').select('*').eq('job_id',id).order('created_at',{ascending:true});S.events[id]=data||[];const el=$('tl-'+id);if(el)el.innerHTML=timeline(id)}
 
-/* ---------- render ---------- */
-function visibleOpen(){
- const q=S.q.trim().toLowerCase();
- return S.jobs.filter(j=>j.status==='open'&&j.poster_id!==S.user.id)
-  .filter(j=>S.cat==='all'||j.category===S.cat)
-  .filter(j=>!q||(j.title+' '+j.description+' '+j.area).toLowerCase().includes(q))
-  .filter(j=>!S.radius||km(S.pos,P(j))<=S.radius)
-  .sort((a,b)=>km(S.pos,P(a))-km(S.pos,P(b)));
-}
-function renderMap(){
- markers.clearLayers();
+/* ---------- rendering: shell ---------- */
+const TABS={poster:[['post','Post task'],['mytasks','My tasks'],['me','Profile']],worker:[['find','Find tasks'],['mywork','My work'],['me','Profile']]};
+function renderAll(){if(!S.user||!S.profile)return;
+ document.querySelectorAll('#roleSw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===S.role));
  const uid=S.user.id;
- const shown=S.jobs.filter(j=>j.status==='open'||((j.poster_id===uid||j.worker_id===uid)&&['accepted','done'].includes(j.status)));
- for(const j of shown){
-  const mine=j.poster_id===uid,work=j.worker_id===uid;
-  const col=S.sel===j.id?'#1f9d55':mine?'#d9a400':work?'#2c6db3':'#1a1710';
-  const pp=P(j),m=L.marker([pp.lat,pp.lng],{icon:pinIcon(col),title:j.title,keyboard:true}).addTo(markers);
-  m.bindTooltip(`${esc(j.title)} · ${rs(j.pay)}${mine?' · yours':''}`,{direction:'top',offset:[0,-40]});
-  m.on('click',()=>selectJob(j.id));
- }
- const n=visibleOpen().length;
- $('mapNote').textContent=S.tab==='post'?(S.pick?'Task location set — drag the pin to adjust':'Tap the map to set the task location')
-  :`${n} open task${n===1?'':'s'} within ${S.radius?S.radius+' km':'any distance'}`;
-}
-function renderAll(){if(!S.user||!S.profile)return;renderPanel();renderMap();
+ const pAct=S.jobs.filter(j=>j.poster_id===uid&&((j.status==='open'&&S.counts[j.id])||j.status==='done')).length+S.ledger.filter(l=>l.payer_id===uid&&l.status==='due').length;
+ const wAct=S.jobs.filter(j=>j.worker_id===uid&&j.status==='selected').length+S.ledger.filter(l=>l.payee_id===uid&&l.status==='paid').length;
+ $('tabs').innerHTML=TABS[S.role].map(([k,l])=>{const n=k==='mytasks'?pAct:k==='mywork'?wAct:0;return `<button role="tab" data-tab="${k}" aria-selected="${S.tab===k&&!S.detail}">${l}${n?`<span class="badge">${n}</span>`:''}</button>`}).join('');
  $('earnChip').textContent='Earned '+rs(S.stats?.earned||0);
- const uid=S.user.id,act=S.jobs.filter(j=>(j.poster_id===uid&&['accepted','done'].includes(j.status))||(j.worker_id===uid&&j.status==='accepted')).length;
- $('mineBadge').hidden=!act;$('mineBadge').textContent=act;
+ renderPanel();renderMap();
 }
 function renderPanel(){
- document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
- const keep=document.activeElement?.id;
- $('body').innerHTML=S.tab==='post'?postView():S.tab==='browse'?browseView():S.tab==='mine'?mineView():meView();
- if(keep==='q'){const q=$('q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+ const keep=document.activeElement?.id,val=keep&&$(keep)?.value;
+ let h='';
+ if(S.profile.suspended)h+=`<div class="banner">Your account is suspended. You can view your tasks but can't post, apply or chat. Contact support from your Profile.</div>`;
+ if(S.detail)h+=detailView(S.detail);
+ else if(S.tab==='post')h+=S.role==='poster'?postView():'';
+ else if(S.tab==='mytasks')h+=myTasksView();
+ else if(S.tab==='find')h+=findView();
+ else if(S.tab==='mywork')h+=myWorkView();
+ else if(S.tab==='me')h+=meView();
+ $('body').innerHTML=h;
+ if(S.detail)renderChatBox(S.detail,true);
+ if(keep==='q'&&$('q')){const q=$('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 }
-function postView(){
- const d=ls.get('nb-draft',{});
- return `<h2>Post a task</h2><p class="mut" style="margin:6px 0 0">Neighbours nearby see it on the map straight away.</p>
- <form id="postForm" autocomplete="off">
-  <label class="f" for="jTitle">What do you need?</label><input class="i" id="jTitle" required minlength="3" maxlength="80" placeholder="e.g. Balcony cleaning – 2 hours" value="${esc(d.title||'')}">
-  <div class="row2"><div><label class="f" for="jCat">Category</label><select class="i" id="jCat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}"${d.cat===k?' selected':''}>${v}</option>`).join('')}</select></div>
-  <div><label class="f" for="jPay">Payout (₹)</label><input class="i" id="jPay" type="number" min="50" max="100000" step="10" required inputmode="numeric" value="${esc(d.pay||'')}" placeholder="500"></div></div>
-  <div class="row2"><div><label class="f" for="jDur">Time needed</label><input class="i" id="jDur" maxlength="30" placeholder="2 hrs" value="${esc(d.dur||'')}"></div>
-  <div><label class="f" for="jWhen">When</label><select class="i" id="jWhen">${['ASAP / Today','Tomorrow','This weekend','Flexible'].map(w=>`<option${d.when===w?' selected':''}>${w}</option>`).join('')}</select></div></div>
-  <label class="f" for="jDesc">Details</label><textarea class="i" id="jDesc" maxlength="500" placeholder="Anything the helper should know">${esc(d.desc||'')}</textarea>
-  <label class="f" for="jArea">Area / landmark</label><input class="i" id="jArea" required minlength="2" maxlength="80" value="${esc(d.area||S.profile.area||'')}">
-  <label class="f" for="jAddr">Flat / house no. &amp; street <span class="mut">(only shown to the worker you accept)</span></label><input class="i" id="jAddr" maxlength="200" placeholder="e.g. Flat 302, Block B, 5th Cross" value="${esc(d.addr||'')}">
-  <div class="sheet" style="margin-top:12px"><b>Task location</b><p class="mut" style="margin:4px 0 0">${S.pick?`Pin set on the map (${S.pick.lat.toFixed(4)}, ${S.pick.lng.toFixed(4)}). Drag it to adjust.`:'Tap the map to drop a pin, or use your current location.'} Other people see only the approximate area until you accept a worker.</p>
-   <div class="btns"><button class="btn ghost sm" type="button" data-act="usegps">Use my location</button></div></div>
+function renderMap(){
+ if(!map)return;markers.clearLayers();const uid=S.user.id;
+ const shown=S.jobs.filter(j=>(j.status==='open'&&(S.role==='worker'?j.poster_id!==uid:true))||((j.poster_id===uid||j.worker_id===uid)&&['open','selected','booked','done'].includes(j.status)));
+ for(const j of shown){const mine=j.poster_id===uid,work=j.worker_id===uid;
+  const col=S.detail===j.id?'#1f9d55':mine?'#d9a400':work?'#2c6db3':'#1a1710';const pp=P(j);
+  const m=L.marker([pp.lat,pp.lng],{icon:pinIcon(col),title:j.title,keyboard:true}).addTo(markers);
+  m.bindTooltip(`${esc(j.title)} · ${rs(j.pay)}${mine?' · yours':''}`,{direction:'top',offset:[0,-40]});m.on('click',()=>openDetail(j.id))}
+ const n=findList().length;
+ $('mapNote').textContent=(S.role==='poster'&&(S.tab==='post'||S.editing))?(S.pick?'Task location set — drag the pin to adjust':'Tap the map to set the task location'):
+  S.role==='worker'?`${n} open task${n===1?'':'s'} ${S.matchBy==='near'?'within '+S.radius+' km':'in '+(S.locality||'all localities')}`:'Your tasks and open tasks nearby';
+}
+function openDetail(id){S.detail=id;S.editing=null;S.selecting=null;const j=S.jobs.find(x=>x.id===id);renderAll();if(j)map.panTo([P(j).lat,P(j).lng]);loadChat(id);loadEvents(id);if(innerWidth<860)$('body').scrollIntoView({behavior:'smooth'})}
+
+/* ---------- poster: post / edit ---------- */
+function catOptions(sel){return S.cats.filter(c=>c.active||c.key===sel).map(c=>`<option value="${esc(c.key)}"${c.key===sel?' selected':''}>${esc(c.label)}</option>`).join('')}
+function splitBox(fee){const s=split(fee||0);return `<div class="split" id="splitBox"><span>Task payout</span><b>${rs(fee||0)}</b><span>Worker receives (${100-pct()}%)</span><b>${rs(s.worker)}</b><span>NeighborBee commission (${pct()}%)</span><b>${rs(s.commission)}</b></div>`}
+function postView(job){
+ const ed=!!job,d=ed?{title:job.title,cat:job.category,pay:job.pay,dur:job.duration,when:job.schedule,desc:job.description,addr:S.exact[job.id]?.address||''}:ls.get('nb-draft',{});
+ return `${ed?`<button class="btn ghost sm" data-act="canceledit">← Back</button>`:''}<h2 style="margin-top:${ed?10:0}px">${ed?'Edit task':'Post a task'}</h2><p class="mut" style="margin:4px 0 0">${ed?'You can edit until you select a worker.':'Neighbours see only your locality until you select a worker.'}</p>
+ <form id="postForm" data-job="${ed?job.id:''}" autocomplete="off">
+  <label class="f" for="jTitle">Task title</label><input class="i" id="jTitle" required minlength="3" maxlength="80" placeholder="e.g. Balcony plant care – 2 hours" value="${esc(d.title||'')}">
+  <label class="f" for="jCat">Category</label><select class="i" id="jCat">${catOptions(d.cat)}</select>
+  <label class="f" for="jDesc">Scope of work</label><textarea class="i" id="jDesc" maxlength="500" placeholder="What exactly needs doing? Tools, quantity, any conditions">${esc(d.desc||'')}</textarea>
+  <div class="row2"><div><label class="f" for="jPay">Payout (₹)</label><input class="i" id="jPay" type="number" min="50" max="100000" step="10" required inputmode="numeric" value="${esc(d.pay||'')}" placeholder="500"></div>
+  <div><label class="f" for="jDur">Time needed</label><input class="i" id="jDur" maxlength="30" placeholder="2 hrs" value="${esc(d.dur||'')}"></div></div>
+  ${splitBox(+d.pay||0)}
+  <label class="f" for="jWhen">When</label><select class="i" id="jWhen">${['ASAP / Today','Tomorrow','This weekend','Flexible'].map(w=>`<option${d.when===w?' selected':''}>${w}</option>`).join('')}</select>
+  ${ed?'':`<label class="f" for="jArea">Locality (shown to everyone)</label><input class="i" id="jArea" required minlength="2" maxlength="80" value="${esc(d.area||S.profile.area||'')}">`}
+  <label class="f" for="jAddr">Flat / house no. &amp; street <span class="mut">(shared only with the worker you select)</span></label><input class="i" id="jAddr" maxlength="200" placeholder="e.g. Flat 302, Block B, 5th Cross" value="${esc(d.addr||'')}">
+  ${ed?'':`<div class="sheet soft"><b>Task location</b><p class="mut" style="margin:4px 0 0">${S.pick?`Pin set (${S.pick.lat.toFixed(4)}, ${S.pick.lng.toFixed(4)}) — drag to adjust.`:'Tap the map to drop a pin, or use your location.'}</p><div class="btns"><button class="btn ghost sm" type="button" data-act="usegps">Use my location</button></div></div>`}
   <p class="err" id="postErr" role="alert"></p>
-  <button class="btn" type="submit" id="postBtn">Post task now</button>
+  <button class="btn" type="submit" id="postBtn" ${S.profile.suspended?'disabled':''}>${ed?'Save changes':'Publish task'}</button>
  </form>`;
 }
-function browseView(){
- const list=visibleOpen(),sel=S.jobs.find(j=>j.id===S.sel&&j.poster_id!==S.user.id&&j.status==='open');
- return `<div class="toggle"><div><b>Worker Mode</b><div class="mut">${S.worker?'You can accept tasks near you':'Turn on to accept tasks'}</div></div><button class="sw" id="workerSw" role="switch" aria-checked="${S.worker}" aria-label="Worker Mode"></button></div>
- ${sel?detail(sel):''}
- <div class="search" style="margin-top:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search tasks" aria-label="Search tasks" value="${esc(S.q)}"></div>
- <div class="filters"><select id="radius" aria-label="Distance">${[2,5,10,25,0].map(r=>`<option value="${r}"${S.radius===r?' selected':''}>${r?'Within '+r+' km':'Any distance'}</option>`).join('')}</select>
-  <button aria-pressed="${S.cat==='all'}" data-cat="all">All</button>${Object.entries(CATS).map(([k,v])=>`<button aria-pressed="${S.cat===k}" data-cat="${k}">${v}</button>`).join('')}</div>
- <div class="list">${list.length?list.map(j=>`<button class="job${S.sel===j.id?' sel':''}" data-sel="${j.id}"><span class="ic">${icon(j.category)}</span><span><span class="t">${esc(j.title)}</span><br><span class="m">${dtxt(j)} · ${esc(j.duration||'—')} · ${esc(j.area)}</span></span><span class="pay">${rs(j.pay)}</span></button>`).join('')
-  :`<div class="empty">No open tasks ${S.radius?'within '+S.radius+' km':'yet'}. ${S.radius?'Try a bigger distance, or ':''}post one yourself to get things started.</div>`}</div>`;
+function jobCard(j,extra=''){
+ const s=split(j.pay),uid=S.user.id,mine=j.poster_id===uid;
+ return `<button class="job" data-open="${j.id}"><span class="ic">${initials(catLabel(j.category))}</span><span><span class="t">${esc(j.title)}</span><br><span class="m">${mine?'':dtxt(j)+' · '}${esc(j.area)}${j.duration?' · '+esc(j.duration):''}</span><br>${extra}</span><span class="pay">${rs(j.pay)}${!mine?`<small>you get ${rs(s.worker)}</small>`:''}</span></button>`;
 }
-function detail(j){
- return `<div class="sheet hl"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h2>${esc(j.title)}</h2><button class="btn ghost sm" data-act="close" aria-label="Close" style="width:40px;padding:0">×</button></div>
- <p style="margin:6px 0 0;font-weight:700">${rs(j.pay)} · ${dtxt(j)} away${j.duration?' · '+esc(j.duration):''}</p>
- <dl class="kv"><dt>Category</dt><dd>${CATS[j.category]||'Other'}</dd>${j.description?`<dt>Details</dt><dd>${esc(j.description)}</dd>`:''}<dt>Area</dt><dd>${esc(j.area)}</dd><dt>When</dt><dd>${esc(j.schedule||'Flexible')}</dd><dt>Posted by</dt><dd>${esc(j.poster?.full_name||'Neighbour')} · ${ago(j.created_at)}</dd></dl>
- <p class="mut" style="margin:8px 0 0">Shown on the map within about 500 m. The exact location, address and directions are shared once you accept.</p>
- <div class="btns"><button class="btn" data-act="accept" data-id="${j.id}" ${S.worker?'':'disabled'}>Accept job</button></div>
- ${S.worker?'':'<p class="mut" style="margin:8px 0 0">Turn on Worker Mode to accept.</p>'}</div>`;
-}
-function mineView(){
- const uid=S.user.id,posted=S.mineView==='posted';
- const list=S.jobs.filter(j=>posted?j.poster_id===uid:j.worker_id===uid);
- return `<div class="seg" role="group" aria-label="My jobs"><button data-mine="posted" aria-pressed="${posted}">Posted by me</button><button data-mine="working" aria-pressed="${!posted}">I'm working on</button></div>
- <div class="list">${list.length?list.map(j=>myCard(j,posted)).join(''):`<div class="empty">${posted?'Tasks you post show up here.':'Tasks you accept show up here. Turn on Worker Mode in Browse to find some.'}</div>`}</div>`;
-}
-function myCard(j,posted){
- const other=posted?j.worker?.full_name:j.poster?.full_name, c=S.contacts[j.id];
- const showContact=['accepted','done','completed'].includes(j.status);
- let actions='';
- if(posted){
-  if(j.status==='open')actions=`<button class="btn ghost" data-act="cancel" data-id="${j.id}">Cancel task</button>`;
-  if(j.status==='accepted'||j.status==='done')actions=`<button class="btn dark" data-act="confirm" data-id="${j.id}">${c&&c.upi?`Work done — confirm &amp; pay ${rs(j.pay)}`:'Work done — confirm'}</button>`;
-  if(j.status==='completed'&&j.worker_id)actions=`<button class="btn ghost" data-act="payupi" data-id="${j.id}">Pay ${rs(j.pay)} via UPI</button>`;
- }else{
-  if(j.status==='accepted')actions=`<button class="btn dark" data-act="done" data-id="${j.id}">Mark job done</button><button class="btn ghost" data-act="withdraw" data-id="${j.id}">Withdraw</button>`;
- }
- const rate=j.status==='completed'&&!S.rated.has(j.id)?`<div style="margin-top:10px"><span class="mut">Rate ${esc(other||'them')}</span><div class="stars" role="group" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${j.id}" aria-label="${n} star${n>1?'s':''}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg></button>`).join('')}</div></div>`:j.status==='completed'?'<p class="mut" style="margin:8px 0 0">You rated this task. Thanks!</p>':'';
- const note=posted&&j.status==='done'?'<p class="mut" style="margin:8px 0 0">The worker marked this done. Pay them directly (UPI or cash) and confirm.</p>'
-  :!posted&&j.status==='done'?'<p class="mut" style="margin:8px 0 0">Waiting for the poster to confirm.</p>':'';
- return `<div class="sheet${S.sel===j.id?' hl':''}" style="margin-top:0"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${esc(j.title)}</h3><span class="pay">${rs(j.pay)}</span></div>
- <p class="mut" style="margin:4px 0 8px">${esc(j.area)} · ${esc(j.schedule||'')} · ${ago(j.created_at)}</p>${stTag(j.status)}
- ${showContact&&other?`<div class="contact"><span>${posted?'Worker':'Poster'}: <b>${esc(other)}</b></span>${c?(c.phone?`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:'<span class="mut">No number</span>'):`<button class="btn ghost sm" data-act="contact" data-id="${j.id}">Show number</button>`}</div>`:''}
- ${locBlock(j,posted)}
- ${posted&&['accepted','done'].includes(j.status)?payBlock(j,other,c):''}
- ${!posted&&j.status==='accepted'&&!S.mine.upi?'<p class="mut" style="margin:8px 0 0">Add your UPI ID in Profile so the poster can pay you in one tap.</p>':''}
- ${note}${actions?`<div class="btns">${actions}</div>`:''}${rate}</div>`;
-}
-function locBlock(j,posted){
- const x=S.exact[j.id];if(!x)return '';
- const live=['accepted','done'].includes(j.status)||(posted&&j.status==='open');
- if(!live)return '';
- return `<div class="contact" style="display:block"><span class="mut">Location</span><br><b>${x.address?esc(x.address)+', ':''}${esc(j.area)}</b>${!posted?` · ${dtxt(j)} away`:''}
-  ${!posted?`<div class="btns"><a class="btn" href="${esc(dirLink(j))}" target="_blank" rel="noopener">Get directions</a><button class="btn ghost" type="button" data-act="showmap" data-id="${j.id}">Show on map</button></div>`:''}</div>`;
-}
-async function payJob(j){
- let c=S.contacts[j.id];
- if(!c||c.upi===undefined){const {data}=await sb.rpc('get_job_contact',{p_job:j.id});c=S.contacts[j.id]=data?.[0]||{phone:''}}
- const name=j.worker?.full_name||c.full_name||'worker';
- if(!c.upi){toast(`${name} hasn't added a UPI ID. Pay by cash or ask for their UPI ID.`);return}
- const link=upiLink(c.upi,name,j.pay,j.title);
- if(isMobile){window.__nbLastUpi=link;toast(`Opening your UPI app to pay ${name} ${rs(j.pay)}…`);setTimeout(()=>{location.href=link},300)}
- else{try{await navigator.clipboard.writeText(c.upi)}catch(e){}toast(`Pay ${rs(j.pay)} to UPI ID ${c.upi} (copied). Open NeighborBee on your phone to pay in one tap.`)}
-}
-function payBlock(j,other,c){
- if(!c)return '';
- if(!c.upi)return `<p class="mut" style="margin:8px 0 0">${esc(other||'The worker')} hasn't added a UPI ID. Pay by cash, or ask them for their UPI ID.</p>`;
- const link=upiLink(c.upi,other,j.pay,j.title);
- return `<div class="sheet" style="background:var(--soft)"><b>Pay ${esc(other||'worker')} ${rs(j.pay)}</b>
-  <p class="mut" style="margin:4px 0 0">UPI ID: <b style="color:var(--ink)">${esc(c.upi)}</b></p>
-  <div class="btns">${isMobile?`<a class="btn" href="${esc(link)}">Pay ${rs(j.pay)} via UPI</a>`:''}<button class="btn ghost" type="button" data-act="copyupi" data-upi="${esc(c.upi)}">Copy UPI ID</button></div>
-  <p class="mut" style="margin:8px 0 0">${isMobile?'Opens GPay, PhonePe, Paytm or any UPI app with the amount filled in.':'Open NeighborBee on your phone to pay in one tap, or pay to this UPI ID from any UPI app.'} Or just tap “Work done — confirm &amp; pay” below — it opens your UPI app for you.</p></div>`;
-}
-function meView(){
- const s=S.stats||{};
- return `<h2>${esc(S.profile.full_name)}</h2><p class="mut" style="margin:4px 0 0">${esc(S.profile.area||'')} · ${esc(S.user.email)}</p>
- <p class="mut" style="margin:16px 0 0">Total earned as a worker</p><div class="big">${rs(s.earned)}</div>
- <div class="stats"><div><b>${s.jobs_done||0}</b><span class="mut">tasks completed</span></div><div><b>${s.rating?s.rating+' ★':'—'}</b><span class="mut">${s.rating_count||0} rating${s.rating_count==1?'':'s'}</span></div>
-  <div><b>${s.jobs_posted||0}</b><span class="mut">tasks posted</span></div><div><b>${rs(s.spent)}</b><span class="mut">paid to helpers</span></div></div>
- <p class="mut">Earnings count only tasks the poster confirmed. Money is paid directly between neighbours; NeighborBee doesn't hold it.</p>
- <h3 style="margin-top:18px">Edit profile</h3>
- <form id="editForm"><label class="f" for="eName">Full name</label><input class="i" id="eName" required maxlength="60" value="${esc(S.profile.full_name)}">
- <label class="f" for="eArea">Area</label><input class="i" id="eArea" maxlength="60" value="${esc(S.profile.area||'')}">
- <label class="f" for="ePhone">Mobile number</label><input class="i" id="ePhone" inputmode="tel" pattern="[0-9+ ]{10,15}" placeholder="${esc(S.mine.phone||'')}">
- <label class="f" for="eUpi">UPI ID <span class="mut">(posters pay you here)</span></label><input class="i" id="eUpi" maxlength="270" autocapitalize="off" autocomplete="off" placeholder="yourname@okhdfcbank" value="${esc(S.mine.upi||'')}">
- <p class="err" id="editErr" role="alert"></p><button class="btn ghost" type="submit">Save changes</button></form>`;
+function myTasksView(){
+ const uid=S.user.id,list=S.jobs.filter(j=>j.poster_id===uid);
+ const act=list.filter(j=>['open','selected','booked','done'].includes(j.status)),past=list.filter(j=>['completed','cancelled'].includes(j.status));
+ const tag=j=>{const n=S.counts[j.id]||0;const due=S.ledger.filter(l=>l.job_id===j.id&&l.payer_id===uid&&l.status==='due').length;
+  return st(JOB_ST,j.status)+(j.status==='open'&&n?` <span class="status s-pending">${n} applicant${n>1?'s':''}</span>`:'')+(due?' <span class="status s-refund_due">Payment due</span>':'')};
+ return `<h2>My tasks</h2>${act.length?`<h3 style="margin-top:14px">Active</h3><div class="list">${act.map(j=>jobCard(j,tag(j))).join('')}</div>`:''}
+ ${past.length?`<h3 style="margin-top:16px">Past</h3><div class="list">${past.map(j=>jobCard(j,tag(j))).join('')}</div>`:''}
+ ${!list.length?`<div class="empty">You haven't posted any tasks yet.<div class="btns" style="justify-content:center"><button class="btn sm" data-tab="post">Post a task</button></div></div>`:''}`;
 }
 
-function selectJob(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;S.sel=id;const uid=S.user.id;
- if(j.poster_id===uid){S.tab='mine';S.mineView='posted'}else if(j.worker_id===uid){S.tab='mine';S.mineView='working'}else S.tab='browse';
- renderAll();map.panTo([P(j).lat,P(j).lng]);if(innerWidth<860)$('body').scrollIntoView({behavior:'smooth'})}
+/* ---------- worker: find / my work ---------- */
+function findList(){
+ const q=S.q.trim().toLowerCase(),uid=S.user.id;
+ return S.jobs.filter(j=>j.status==='open'&&j.poster_id!==uid)
+  .filter(j=>S.cat==='all'||j.category===S.cat)
+  .filter(j=>!q||(j.title+' '+j.description+' '+j.area).toLowerCase().includes(q))
+  .filter(j=>S.matchBy==='near'?km(S.pos,P(j))<=S.radius:(!S.locality||j.area.trim().toLowerCase()===S.locality.toLowerCase()))
+  .sort((a,b)=>km(S.pos,P(a))-km(S.pos,P(b)));
+}
+function findView(){
+ const list=findList(),uid=S.user.id,myApp=id=>S.apps.find(a=>a.job_id===id&&a.worker_id===uid);
+ const locs=[...new Set(S.jobs.filter(j=>j.status==='open').map(j=>j.area.trim()))].sort();
+ return `<h2>Tasks near you</h2>
+ <div class="seg" style="margin-top:10px" role="group" aria-label="Match by"><button data-match="near" aria-pressed="${S.matchBy==='near'}">Near me</button><button data-match="loc" aria-pressed="${S.matchBy==='loc'}">By locality</button></div>
+ <div class="filters">${S.matchBy==='near'?[2,5,10].map(r=>`<button data-radius="${r}" aria-pressed="${S.radius===r}">${r} km</button>`).join(''):
+  `<select id="locality" aria-label="Locality"><option value="">All localities</option>${locs.map(l=>`<option${l.toLowerCase()===S.locality.toLowerCase()?' selected':''}>${esc(l)}</option>`).join('')}</select>`}</div>
+ <div class="search" style="margin-top:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search tasks" aria-label="Search tasks" value="${esc(S.q)}"></div>
+ <div class="filters"><button aria-pressed="${S.cat==='all'}" data-cat="all">All</button>${S.cats.filter(c=>c.active).map(c=>`<button aria-pressed="${S.cat===c.key}" data-cat="${esc(c.key)}">${esc(c.label.split(/[,&]/)[0].trim())}</button>`).join('')}</div>
+ <div class="list">${list.length?list.map(j=>{const a=myApp(j.id),n=S.counts[j.id]||0;return jobCard(j,(a?st(APP_ST,a.status)+' ':'')+(n?`<span class="mut sm">${n} applied</span>`:'<span class="mut sm">Be the first to apply</span>'))}).join('')
+  :`<div class="empty">No open tasks ${S.matchBy==='near'?'within '+S.radius+' km. Try 10 km or search by locality.':'in this locality.'}</div>`}</div>`;
+}
+function myWorkView(){
+ const uid=S.user.id;
+ const jobsW=S.jobs.filter(j=>j.worker_id===uid&&j.status!=='cancelled');
+ const apps=S.apps.filter(a=>a.worker_id===uid&&!jobsW.some(j=>j.id===a.job_id));
+ const act=jobsW.filter(j=>['selected','booked','done'].includes(j.status)),past=jobsW.filter(j=>j.status==='completed');
+ const J=id=>S.jobs.find(j=>j.id===id);
+ const tag=j=>{const l=S.ledger.find(x=>x.job_id===j.id&&x.kind==='worker_payout');return st(JOB_ST,j.status)+(l?' '+st(LED_ST,l.status):'')};
+ return `<h2>My work</h2>
+ ${act.length?`<h3 style="margin-top:14px">Active</h3><div class="list">${act.map(j=>jobCard(j,tag(j))).join('')}</div>`:''}
+ ${apps.length?`<h3 style="margin-top:16px">Applications</h3><div class="list">${apps.map(a=>{const j=J(a.job_id);return j?jobCard(j,st(APP_ST,a.status)):''}).join('')}</div>`:''}
+ ${past.length?`<h3 style="margin-top:16px">Completed</h3><div class="list">${past.map(j=>jobCard(j,tag(j))).join('')}</div>`:''}
+ ${!act.length&&!apps.length&&!past.length?`<div class="empty">Nothing yet. Find tasks near you and apply.<div class="btns" style="justify-content:center"><button class="btn sm" data-tab="find">Find tasks</button></div></div>`:''}`;
+}
+
+/* ---------- task detail ---------- */
+function stepper(s){const idx={open:0,selected:1,booked:2,done:3,completed:4}[s]??-1;const L=['Open','Selected','Booked','Done','Completed'];
+ return `<div class="stepper">${L.map((_,i)=>`<div class="${i<=idx?'on':''}"></div>`).join('')}</div><div class="stepl">${L.map(l=>`<span>${l}</span>`).join('')}</div>`}
+function detailView(id){
+ const j=S.jobs.find(x=>x.id===id);if(!j)return `<button class="btn ghost sm" data-act="back">← Back</button><div class="empty">This task is no longer available.</div>`;
+ if(S.editing===id)return postView(j);
+ const uid=S.user.id,poster=j.poster_id===uid,worker=j.worker_id===uid,b=S.bookings[id],x=S.exact[id];
+ const fee=b?b.agreed_fee:j.pay,s=b?{worker:b.worker_amount,commission:b.commission_amount}:split(j.pay);
+ const myApp=S.apps.find(a=>a.job_id===id&&a.worker_id===uid);
+ let h=`<button class="btn ghost sm" data-act="back">← Back</button>
+ <div class="sheet hl"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h2>${esc(j.title)}</h2><span class="pay" style="font-size:20px">${rs(fee)}</span></div>
+ <p class="mut" style="margin:4px 0 0">${esc(catLabel(j.category))}</p>
+ ${st(JOB_ST,j.status)} ${j.status!=='cancelled'?stepper(j.status):''}
+ <dl class="kv">${j.description?`<dt>Scope</dt><dd>${esc(j.description)}</dd>`:''}<dt>Locality</dt><dd>${esc(j.area)}${!poster&&!x?` · ${dtxt(j)} away`:''}</dd>
+ <dt>When</dt><dd>${esc(j.schedule||'Flexible')}${j.duration?' · '+esc(j.duration):''}</dd><dt>Posted by</dt><dd>${pname(j.poster_id)} ${vb(person(j.poster_id))} · ${ago(j.created_at)}</dd></dl>
+ <div class="sheet soft" style="margin-top:10px">${b&&b.commission_pct===0?'<span class="mut sm">Booked before commission was introduced — worker receives the full amount.</span>':`<b class="sm">Payment split</b>${b?`<div class="split"><span>Agreed fee</span><b>${rs(fee)}</b><span>Worker receives</span><b>${rs(s.worker)}</b><span>NeighborBee (${b.commission_pct}%)</span><b>${rs(s.commission)}</b></div>`:splitBox(fee)}`}</div>`;
+ if(x&&(poster||['selected','booked','done','completed'].includes(j.status)))h+=`<div class="contact" style="display:block"><span class="mut sm">Exact location${poster?' (shown only to your selected worker)':''}</span><br><b>${x.address?esc(x.address)+', ':''}${esc(j.area)}</b>${!poster?` · ${dtxt(j)} away<div class="btns"><a class="btn" href="${esc(dirLink(j))}" target="_blank" rel="noopener">Get directions</a><button class="btn ghost" data-act="showmap" data-id="${id}">Show on map</button></div>`:''}</div>`;
+ else if(!poster&&j.status==='open')h+=`<p class="mut sm" style="margin:8px 0 0">Only the locality is shown now. The exact address and directions are shared if you're selected.</p>`;
+ h+=`</div>`;
+ // poster: open task -> applicants
+ if(poster&&j.status==='open'){
+  const apps=S.apps.filter(a=>a.job_id===id&&a.status==='pending');
+  h+=`<div class="btns"><button class="btn ghost" data-act="edit" data-id="${id}">Edit task</button><button class="btn red" data-act="cancel" data-id="${id}">Cancel task</button></div>
+  <h3 style="margin-top:16px">Applicants (${apps.length})</h3>${apps.length?apps.map(a=>applicantCard(j,a)).join(''):'<div class="empty">No applications yet. Workers nearby will see your task in their feed.</div>'}`;
+ }
+ // worker: open task -> apply
+ if(!poster&&j.status==='open'){
+  if(myApp&&myApp.status==='pending')h+=`<div class="sheet"><b>You applied</b> <span class="mut sm">${ago(myApp.created_at)}</span>${myApp.note?`<p class="mut" style="margin:4px 0 0">“${esc(myApp.note)}”</p>`:''}<p class="mut sm" style="margin:6px 0 0">The poster will review applicants and may select you.</p><div class="btns"><button class="btn ghost" data-act="withdrawapp" data-id="${id}">Withdraw application</button></div></div>`;
+  else if(myApp&&myApp.status==='rejected')h+=`<div class="sheet"><b>Not selected this time.</b></div>`;
+  else h+=`<form class="sheet" id="applyForm" data-id="${id}"><b>Apply for this task</b><label class="f" for="apNote">Note to poster (optional)</label><textarea class="i" id="apNote" maxlength="300" placeholder="e.g. I've done balcony gardening before and can come today at 5 pm"></textarea><div class="btns"><button class="btn" type="submit" ${S.profile.suspended?'disabled':''}>Apply · you'd receive ${rs(s.worker)}</button></div>${S.profile.kyc_status!=='verified'?'<p class="mut sm" style="margin:8px 0 0">Tip: posters prefer KYC-verified workers. Verify in Profile → Trust Centre.</p>':''}</form>`;
+ }
+ if(!poster&&!worker&&j.status!=='open'&&myApp)h+=`<div class="sheet">${st(APP_ST,myApp.status)} <span class="mut sm">This task went to another worker.</span></div>`;
+ // selected stage
+ if(j.status==='selected'&&b){
+  if(poster)h+=`<form class="sheet" id="termsForm" data-id="${id}"><b>Waiting for ${pname(j.worker_id)} to confirm the booking</b><p class="mut sm" style="margin:4px 0 0">Clarify the scope in chat. You can adjust the terms until they confirm.</p>
+   <label class="f" for="tScope">Agreed scope</label><textarea class="i" id="tScope" maxlength="1000">${esc(b.agreed_scope)}</textarea>
+   <label class="f" for="tFee">Agreed fee (₹)</label><input class="i" id="tFee" type="number" min="50" max="100000" value="${b.agreed_fee}">
+   <div class="btns"><button class="btn ghost" type="submit">Update terms</button><button class="btn ghost" type="button" data-act="unselect" data-id="${id}">Choose someone else</button><button class="btn red" type="button" data-act="cancel" data-id="${id}">Cancel task</button></div></form>`;
+  if(worker)h+=`<div class="sheet hl"><b>You've been selected!</b><p class="mut sm" style="margin:4px 0 0">Review the terms, ask questions in chat, then confirm. Confirming locks the booking.</p>
+   <dl class="kv"><dt>Agreed scope</dt><dd>${esc(b.agreed_scope||'As described')}</dd><dt>Fee</dt><dd>${rs(b.agreed_fee)} · you receive ${rs(b.worker_amount)}</dd></dl>
+   <div class="btns"><button class="btn" data-act="confirmbooking" data-id="${id}" ${S.profile.suspended?'disabled':''}>Confirm booking</button><button class="btn ghost" data-act="declinebooking" data-id="${id}">Decline</button></div></div>`;
+ }
+ if(['booked','done','completed'].includes(j.status)&&b&&(poster||worker))h+=`<div class="sheet"><b>Booking</b> <span class="status s-booked">Locked</span><dl class="kv"><dt>${poster?'Worker':'Poster'}</dt><dd>${pname(poster?j.worker_id:j.poster_id)} ${vb(person(poster?j.worker_id:j.poster_id))}</dd><dt>Agreed scope</dt><dd>${esc(b.agreed_scope||'As described')}</dd><dt>Confirmed</dt><dd>${dt(b.worker_confirmed_at)}</dd>${b.completion_note?`<dt>Completion note</dt><dd>${esc(b.completion_note)}</dd>`:''}</dl>
+  <div id="contact-${id}">${S.contacts?.[id]?contactRow(id,poster):`<div class="btns"><button class="btn ghost sm" data-act="contact" data-id="${id}">Show phone number</button></div>`}</div></div>`;
+ // booked / done actions
+ if(j.status==='booked'&&worker)h+=`<form class="sheet" id="completeForm" data-id="${id}"><b>Finished the work?</b><label class="f" for="cNote">Completion note (optional)</label><textarea class="i" id="cNote" maxlength="500" placeholder="What was done"></textarea><div class="btns"><button class="btn dark" type="submit">Submit completion</button></div></form>`;
+ if(poster&&(j.status==='booked'||j.status==='done'))h+=`<div class="sheet ${j.status==='done'?'hl':''}"><b>${j.status==='done'?`${pname(j.worker_id)} submitted the task as completed`:'Task in progress'}</b><p class="mut sm" style="margin:4px 0 0">Confirming completes the task and opens your UPI app to pay ${rs(s.worker)} to the worker. NeighborBee's ${rs(s.commission)} is paid separately.</p><div class="btns"><button class="btn dark" data-act="confirmdone" data-id="${id}">Work done — confirm &amp; pay ${rs(s.worker)}</button></div></div>`;
+ if(worker&&j.status==='done')h+=`<div class="sheet"><b>Waiting for the poster to confirm completion.</b></div>`;
+ // payments
+ const led=S.ledger.filter(l=>l.job_id===id).sort((x,y)=>x.kind==='worker_payout'?-1:y.kind==='worker_payout'?1:0);
+ if(led.length&&(poster||worker))h+=`<div class="sheet"><b>Payments</b>${led.map(l=>ledgerRow(l,j)).join('')}</div>`;
+ // rating
+ if(j.status==='completed'&&(poster||worker)){h+=!S.rated.has(id)?`<div class="sheet"><b>Rate ${pname(poster?j.worker_id:j.poster_id)}</b><div class="stars" role="group" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${id}" aria-label="${n} star${n>1?'s':''}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg></button>`).join('')}</div></div>`:`<p class="mut sm" style="margin:10px 0 0">You rated this task. Thanks!</p>`}
+ // chat
+ if(['selected','booked','done','completed'].includes(j.status)&&(poster||worker))h+=`<div class="sheet"><b>Chat with ${pname(poster?j.worker_id:j.poster_id)}</b><span class="mut sm"> · kept for dispute review</span><div class="chat" id="chat-${id}"><div class="mut sm">Loading…</div></div>${j.status!=='completed'?`<form class="chatin" id="chatForm" data-id="${id}"><input class="i" id="chatText" maxlength="1000" placeholder="Message" autocomplete="off" ${S.profile.suspended?'disabled':''}><button class="btn sm" type="submit">Send</button></form>`:''}</div>`;
+ // disputes
+ const dsp=S.disputes.filter(d=>d.job_id===id);
+ dsp.forEach(d=>{h+=`<div class="sheet"><b>Dispute #${d.id}</b> ${st(DSP_ST,d.stage)}<dl class="kv"><dt>Reason</dt><dd>${esc(DSP_REASON[d.reason])}</dd><dt>Details</dt><dd>${esc(d.details)}</dd>${d.decision?`<dt>Decision</dt><dd>${esc(DSP_DEC[d.decision])}${d.resolution_note?' — '+esc(d.resolution_note):''}</dd>`:''}</dl></div>`});
+ if((poster||worker)&&['booked','done','completed'].includes(j.status)&&!dsp.some(d=>['reported','under_review'].includes(d.stage)))
+  h+=`<details class="sheet"><summary><b>Report a problem</b></summary><form id="disputeForm" data-id="${id}"><label class="f" for="dReason">Reason</label><select class="i" id="dReason">${Object.entries(DSP_REASON).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+   <label class="f" for="dDetails">What happened?</label><textarea class="i" id="dDetails" required minlength="5" maxlength="1000"></textarea>
+   <label class="f" for="dProof">Supporting proof (photo or PDF, optional, max 5 MB)</label><input class="i" id="dProof" type="file" accept="image/*,application/pdf">
+   <p class="err" id="dErr"></p><div class="btns"><button class="btn red" type="submit">Submit dispute</button></div></form></details>`;
+ if(poster||worker)h+=`<details class="sheet"><summary><b>Activity log</b></summary><ul class="tl" id="tl-${id}">${timeline(id)}</ul></details>`;
+ return h;
+}
+function contactRow(id,poster){const c=S.contacts[id]||{};return `<div class="contact"><span>${poster?'Worker':'Poster'} phone</span>${c.phone?`<a href="tel:${esc(c.phone)}"><b>${esc(c.phone)}</b></a>`:'<span class="mut">Not shared</span>'}</div>`}
+function applicantCard(j,a){
+ const p=person(a.worker_id),sel=S.selecting===a.worker_id,s=split(j.pay);
+ return `<div class="sheet"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><b>${esc(p.full_name)}</b> ${vb(p)}<div class="mut sm">${esc(p.area||'')} · applied ${ago(a.created_at)}</div></div><button class="btn ghost sm" data-act="stats" data-uid="${a.worker_id}">Rating</button></div>
+ <div class="mut sm" id="st-${a.worker_id}"></div>
+ ${p.skills?.length?`<div class="tags">${p.skills.map(k=>`<span class="tag">${esc(catLabel(k).split(/[,&]/)[0])}</span>`).join('')}</div>`:''}
+ ${p.bio?`<p class="sm" style="margin:6px 0 0">${esc(p.bio)}</p>`:''}${a.note?`<p class="sm" style="margin:6px 0 0">“${esc(a.note)}”</p>`:''}
+ ${sel?`<form id="selectForm" data-id="${j.id}" data-uid="${a.worker_id}"><label class="f" for="sScope">Agreed scope</label><textarea class="i" id="sScope" maxlength="1000">${esc(j.description)}</textarea><label class="f" for="sFee">Agreed fee (₹)</label><input class="i" id="sFee" type="number" min="50" max="100000" value="${j.pay}"><p class="mut sm" style="margin:6px 0 0">Worker receives ${rs(s.worker)} · NeighborBee ${rs(s.commission)} (on ${rs(j.pay)})</p><div class="btns"><button class="btn" type="submit">Select &amp; send booking</button><button class="btn ghost" type="button" data-act="unpick">Back</button></div></form>`
+  :`<div class="btns"><button class="btn" data-act="pick" data-uid="${a.worker_id}" ${S.profile.suspended?'disabled':''}>Select ${esc(p.full_name.split(' ')[0])}</button></div>`}</div>`;
+}
+function ledgerRow(l,j){
+ const uid=S.user.id,payer=l.payer_id===uid,payee=l.payee_id===uid,plat=l.kind==='platform_commission';
+ const to=plat?'NeighborBee commission':`Worker payout → ${pname(l.payee_id)}`;
+ let act='';
+ if(payer&&l.status==='due'){
+  act=`<div class="btns">${plat&&!S.settings.platform_upi?'':`<button class="btn" data-act="payupi" data-entry="${l.id}">Pay ${rs(l.amount)} via UPI</button>`}<button class="btn ghost" data-act="markpaid" data-entry="${l.id}">I've paid</button></div>${plat&&!S.settings.platform_upi?'<p class="mut sm" style="margin:6px 0 0">NeighborBee will share its UPI ID for the commission soon.</p>':''}`;
+ }
+ if(payee&&!plat&&['due','paid'].includes(l.status))act=`<div class="btns"><button class="btn ghost" data-act="received" data-entry="${l.id}">I've received ${rs(l.amount)}</button></div>`;
+ return `<div class="contact" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span>${to}</span><b>${rs(l.amount)}</b></div>${st(LED_ST,l.status)} ${l.paid_at?`<span class="mut sm">paid ${dt(l.paid_at)}</span>`:''}${l.note?`<div class="mut sm">${esc(l.note)}</div>`:''}${act}</div>`;
+}
+function timeline(id){const ev=S.events[id];if(!ev)return '<li class="mut">Loading…</li>';return ev.map(e=>`<li><b>${esc(EVT[e.event]||e.event)}</b> <span class="mut">· ${dt(e.created_at)}${e.actor_id?' · '+pname(e.actor_id):''}</span></li>`).join('')||'<li class="mut">No activity yet</li>'}
+function renderChatBox(id,quiet){const el=$('chat-'+id);if(!el)return;const msgs=S.chat[id];if(!msgs){el.innerHTML='<div class="mut sm">Loading…</div>';return}
+ const uid=S.user.id;el.innerHTML=msgs.length?msgs.map(m=>m.kind==='system'?`<div class="msg sys">${esc(m.body)}<small>${dt(m.created_at)}</small></div>`:`<div class="msg ${m.sender_id===uid?'me':''}">${esc(m.body)}<small>${m.sender_id===uid?'You':pname(m.sender_id)} · ${dt(m.created_at)}</small></div>`).join(''):'<div class="mut sm">No messages yet. Use chat to clarify the scope before booking.</div>';
+ el.scrollTop=el.scrollHeight}
+
+/* ---------- profile / trust centre / support ---------- */
+function meView(){
+ const s=S.stats||{},p=S.profile,k=S.kyc[0];
+ const myL=S.ledger.filter(l=>l.payer_id===S.user.id||l.payee_id===S.user.id);
+ return `<h2>${esc(p.full_name)} ${vb(p)}</h2><p class="mut" style="margin:4px 0 0">${esc(p.area||'')} · ${esc(S.user.email)}</p>
+ <div class="stats"><div><b>${rs(s.earned)}</b><span class="mut sm">earned (paid)</span></div><div><b>${rs(s.pending)}</b><span class="mut sm">payouts due to you</span></div>
+  <div><b>${s.jobs_done||0}</b><span class="mut sm">tasks completed</span></div><div><b>${s.rating?s.rating+' ★':'—'}</b><span class="mut sm">${s.rating_count||0} rating${s.rating_count==1?'':'s'}</span></div>
+  <div><b>${s.jobs_posted||0}</b><span class="mut sm">tasks posted</span></div><div><b>${rs(s.spent)}</b><span class="mut sm">paid out</span></div></div>
+ <div class="sheet"><b>Trust Centre</b> ${st(KYC_ST,p.kyc_status)}
+  <p class="mut sm" style="margin:4px 0 0">KYC-verified users get a <span class="vbadge"><svg><use href="#shield"/></svg>Verified</span> badge that posters and workers see.</p>
+  ${p.kyc_status==='verified'?'<p class="sm" style="margin:6px 0 0">Your identity is verified.</p>':p.kyc_status==='pending'?`<p class="sm" style="margin:6px 0 0">Your ${esc((k?.doc_type||'').replace('_',' '))} ending ${esc(k?.doc_last4||'')} is under review.</p>`:
+  `${k&&k.status==='rejected'?`<p class="sm" style="margin:6px 0 0;color:var(--bad)">Previous submission rejected${k.review_note?': '+esc(k.review_note):''}. Please upload again.</p>`:''}
+  <form id="kycForm"><label class="f" for="kType">Document</label><select class="i" id="kType"><option value="aadhaar">Aadhaar (masked)</option><option value="pan">PAN card</option><option value="driving_licence">Driving licence</option><option value="voter_id">Voter ID</option><option value="passport">Passport</option></select>
+  <label class="f" for="kLast4">Last 4 characters of the document number</label><input class="i" id="kLast4" required pattern="[A-Za-z0-9]{4}" maxlength="4" autocomplete="off">
+  <label class="f" for="kFile">Photo or PDF of the document (max 5 MB)</label><input class="i" id="kFile" type="file" accept="image/*,application/pdf" required>
+  <p class="mut sm" style="margin:6px 0 0">For Aadhaar, upload the masked version (only last 4 digits visible). Only NeighborBee admins can view it.</p>
+  <p class="err" id="kErr"></p><button class="btn" type="submit">Submit for verification</button></form>`}</div>
+ <form class="sheet" id="editForm"><b>Edit profile</b>
+  <label class="f" for="eName">Full name</label><input class="i" id="eName" required maxlength="60" value="${esc(p.full_name)}">
+  <label class="f" for="eArea">Locality</label><input class="i" id="eArea" maxlength="60" value="${esc(p.area||'')}">
+  <label class="f" for="ePhone">Mobile number</label><input class="i" id="ePhone" inputmode="tel" pattern="[0-9+ ]{10,15}" value="${esc(S.mine.phone||'')}">
+  <label class="f" for="eUpi">UPI ID (to receive payments)</label><input class="i" id="eUpi" maxlength="270" autocapitalize="off" autocomplete="off" placeholder="yourname@okhdfcbank" value="${esc(S.mine.upi||'')}">
+  <label class="f">Skills (shown when you apply)</label><div class="tags" id="skillTags">${S.cats.filter(c=>c.active).map(c=>`<button type="button" class="tag" data-skill="${esc(c.key)}" aria-pressed="${(p.skills||[]).includes(c.key)}">${esc(c.label.split(/[,&]/)[0])}</button>`).join('')}</div>
+  <label class="f" for="eBio">About you (optional)</label><textarea class="i" id="eBio" maxlength="300">${esc(p.bio||'')}</textarea>
+  <p class="err" id="editErr"></p><button class="btn ghost" type="submit">Save profile</button></form>
+ <div class="sheet"><b>Transactions</b>${myL.length?myL.map(l=>{const j=S.jobs.find(x=>x.id===l.job_id);return `<div class="contact" style="display:block;cursor:pointer" data-open="${l.job_id}"><div style="display:flex;justify-content:space-between;gap:8px"><span>${l.payee_id===S.user.id?'Received for':l.kind==='platform_commission'?'Commission for':'Paid for'} “${esc(j?.title||'Task #'+l.job_id)}”</span><b>${rs(l.amount)}</b></div>${st(LED_ST,l.status)} <span class="mut sm">${dt(l.created_at)}</span></div>`}).join(''):'<p class="mut sm">No transactions yet.</p>'}</div>
+ <div class="sheet"><b>Help &amp; support</b>
+  <form id="supportForm"><label class="f" for="spSubj">Subject</label><input class="i" id="spSubj" required minlength="3" maxlength="120"><label class="f" for="spMsg">Message</label><textarea class="i" id="spMsg" required minlength="5" maxlength="2000"></textarea><div class="btns"><button class="btn ghost" type="submit">Send to support</button></div></form>
+  ${S.support.map(r=>`<div class="contact" style="display:block"><b>${esc(r.subject)}</b> ${st({open:'Open',answered:'Answered',closed:'Closed'},r.status)}<div class="sm">${esc(r.message)}</div>${r.admin_reply?`<div class="sm" style="margin-top:4px"><b>Support:</b> ${esc(r.admin_reply)}</div>`:''}</div>`).join('')}</div>
+ <div class="btns"><button class="btn ghost" data-act="signout">Sign out</button></div>`;
+}
+
+/* ---------- payments ---------- */
+async function payEntry(l){
+ const j=S.jobs.find(x=>x.id===l.job_id);let upi,name;
+ if(l.kind==='platform_commission'){upi=S.settings.platform_upi;name=S.settings.platform_name||'NeighborBee'}
+ else{let c=S.contacts[l.job_id];if(!c||c.upi===undefined){const {data}=await sb.rpc('get_job_contact',{p_job:l.job_id});c=S.contacts[l.job_id]=data?.[0]||{}}upi=c.upi;name=pname(l.payee_id)}
+ if(!upi){toast(l.kind==='platform_commission'?'NeighborBee commission UPI ID is not set yet.':`${name} hasn't added a UPI ID. Pay by cash, then tap “I've paid”.`);return}
+ const link=upiLink(upi,name,l.amount,(l.kind==='platform_commission'?'fee ':'')+(j?.title||''));
+ if(isMobile){window.__nbLastUpi=link;toast(`Opening your UPI app to pay ${name} ${rs(l.amount)}… Come back and tap “I've paid”.`);setTimeout(()=>{location.href=link},300)}
+ else{try{await navigator.clipboard.writeText(upi)}catch(e){}toast(`Pay ${rs(l.amount)} to UPI ID ${upi} (copied). Open NeighborBee on your phone to pay in one tap.`)}
+}
 
 /* ---------- events ---------- */
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;if(S.tab!=='post'&&pickMarker){pickMarker.remove();pickMarker=null}else drawPick();renderAll()});
-$('earnChip').onclick=()=>{S.tab='me';renderAll()};
+async function call(fn,args,ok){const {data,error}=await sb.rpc(fn,args);if(error){toast(error.message);await loadAll();return null}if(ok)toast(ok);await loadAll();return data??true}
+document.addEventListener('click',async e=>{
+ if(S.view!=='app')return;
+ const t=e.target.closest('[data-tab]');if(t&&(t.closest('#tabs')||t.closest('#body'))){S.tab=t.dataset.tab;S.detail=null;S.editing=null;if(S.tab!=='post'&&pickMarker){pickMarker.remove();pickMarker=null}renderAll();return}
+ const o=e.target.closest('[data-open]');if(o&&o.closest('#body')){openDetail(+o.dataset.open);return}
+ if(!e.target.closest('#body'))return;
+ const c=e.target.closest('[data-cat]');if(c){S.cat=c.dataset.cat;renderAll();return}
+ const r=e.target.closest('[data-radius]');if(r){S.radius=+r.dataset.radius;ls.set('nb-radius',S.radius);renderAll();return}
+ const m=e.target.closest('[data-match]');if(m){S.matchBy=m.dataset.match;renderAll();return}
+ const sk=e.target.closest('[data-skill]');if(sk){sk.setAttribute('aria-pressed',sk.getAttribute('aria-pressed')!=='true');return}
+ const rt=e.target.closest('[data-rate]');if(rt){await call('rate_job',{p_job:+rt.dataset.id,p_stars:+rt.dataset.rate},'Thanks for rating!');return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const id=+a.dataset.id,act=a.dataset.act,entry=+a.dataset.entry;
+ switch(act){
+  case 'back':S.detail=null;S.selecting=null;renderAll();return;
+  case 'edit':S.editing=id;renderPanel();return;
+  case 'canceledit':S.editing=null;renderPanel();return;
+  case 'signout':sb.auth.signOut();return;
+  case 'usegps':if(!locate.done){locate(true);toast('Getting your location…');return}S.pick={...S.pos};drawPick();map.setView([S.pos.lat,S.pos.lng],16);renderAll();return;
+  case 'showmap':{const j=S.jobs.find(x=>x.id===id);if(j){map.setView([P(j).lat,P(j).lng],17);if(innerWidth<860)$('map').scrollIntoView({behavior:'smooth'})}return}
+  case 'pick':S.selecting=a.dataset.uid;renderPanel();return;
+  case 'unpick':S.selecting=null;renderPanel();return;
+  case 'stats':{const {data}=await sb.rpc('user_stats',{p_user:a.dataset.uid});const x=data?.[0];const el=$('st-'+a.dataset.uid);if(el&&x)el.textContent=`${x.rating?x.rating+' ★ ('+x.rating_count+')':'No ratings yet'} · ${x.jobs_done} task${x.jobs_done==1?'':'s'} completed`;return}
+  case 'contact':{const {data,error}=await sb.rpc('get_job_contact',{p_job:id});if(error){toast(error.message);return}S.contacts[id]=data?.[0]||{};const el=$('contact-'+id);if(el)el.innerHTML=contactRow(id,S.jobs.find(j=>j.id===id)?.poster_id===S.user.id);return}
+  case 'cancel':if(await call('cancel_job',{p_job:id},'Task cancelled'))renderAll();return;
+  case 'withdrawapp':await call('withdraw_application',{p_job:id},'Application withdrawn');return;
+  case 'unselect':await call('unselect_worker',{p_job:id},'Selection undone — you can choose another applicant');return;
+  case 'confirmbooking':await call('confirm_booking',{p_job:id},'Booking confirmed and locked. The exact address is now visible.');return;
+  case 'declinebooking':await call('decline_booking',{p_job:id},'You declined the booking');S.detail=null;renderAll();return;
+  case 'confirmdone':{if(!await call('confirm_completion',{p_job:id},'Task completed. Opening payment…'))return;const l=S.ledger.find(x=>x.job_id===id&&x.kind==='worker_payout');if(l)payEntry(l);return}
+  case 'payupi':{const l=S.ledger.find(x=>x.id===entry);if(l)payEntry(l);return}
+  case 'markpaid':await call('mark_paid',{p_entry:entry},'Marked as paid. The receiver will confirm.');return;
+  case 'received':await call('confirm_received',{p_entry:entry},'Payment confirmed. Thank you!');return;
+ }
+});
 $('body').addEventListener('input',e=>{
  if(e.target.id==='q'){S.q=e.target.value;renderPanel();renderMap()}
- if(e.target.closest('#postForm'))ls.set('nb-draft',{title:$('jTitle').value,cat:$('jCat').value,pay:$('jPay').value,dur:$('jDur').value,when:$('jWhen').value,desc:$('jDesc').value,area:$('jArea').value,addr:$('jAddr').value});
+ if(e.target.id==='jPay'||e.target.id==='sFee'||e.target.id==='tFee'){const box=$('splitBox');if(box&&e.target.id==='jPay')box.outerHTML=splitBox(+e.target.value||0)}
+ const f=e.target.closest('#postForm');if(f&&!f.dataset.job)ls.set('nb-draft',{title:$('jTitle').value,cat:$('jCat').value,pay:$('jPay').value,dur:$('jDur').value,when:$('jWhen').value,desc:$('jDesc').value,area:$('jArea')?.value,addr:$('jAddr').value});
 });
-$('body').addEventListener('change',e=>{if(e.target.id==='radius'){S.radius=+e.target.value;ls.set('nb-radius',S.radius);renderAll()}});
+$('body').addEventListener('change',e=>{if(e.target.id==='locality'){S.locality=e.target.value;renderAll()}});
+async function upload(bucket,file){
+ if(file.size>5*1024*1024)throw new Error('File is larger than 5 MB');
+ const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5);
+ const path=`${S.user.id}/${Date.now()}.${ext}`;
+ const {error}=await sb.storage.from(bucket).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+ if(error)throw error;return path;
+}
 $('body').addEventListener('submit',async e=>{
- e.preventDefault();
- if(e.target.id==='postForm'){
-  const err=$('postErr');err.textContent='';
-  const pos=S.pick||S.pos;
-  if(!S.pick&&!locate.done){err.textContent='Tap the map to set where the task is, or use your location.';return}
+ e.preventDefault();const f=e.target,id=+f.dataset.id;
+ if(f.id==='postForm'){
+  const err=$('postErr');err.textContent='';const editId=+f.dataset.job;
+  const base={p_title:$('jTitle').value.trim(),p_category:$('jCat').value,p_pay:Math.round(+$('jPay').value),p_duration:$('jDur').value.trim(),p_schedule:$('jWhen').value,p_description:$('jDesc').value.trim()};
+  if(base.p_title.length<3||!(base.p_pay>=50)){err.textContent='Add a title and a payout of at least ₹50.';return}
   $('postBtn').disabled=true;
-  const args={p_title:$('jTitle').value.trim(),p_category:$('jCat').value,p_pay:Math.round(+$('jPay').value),p_duration:$('jDur').value.trim(),p_schedule:$('jWhen').value,p_description:$('jDesc').value.trim(),p_area:$('jArea').value.trim(),p_lat:pos.lat,p_lng:pos.lng,p_address:$('jAddr').value.trim()};
-  if(args.p_title.length<3||!args.p_area||!(args.p_pay>=50)){$('postBtn').disabled=false;err.textContent='Add a title, an area and a payout of at least ₹50.';return}
-  const {data,error}=await sb.rpc('create_job',args);
-  $('postBtn').disabled=false;
-  if(error){err.textContent=error.message;return}
-  ls.set('nb-draft',{});S.pick=null;if(pickMarker){pickMarker.remove();pickMarker=null}
-  toast('Task posted. Neighbours nearby can see it now.');S.tab='mine';S.mineView='posted';S.sel=data.id;await loadAll();
+  if(editId){const {error}=await sb.rpc('update_job',{p_job:editId,...base,p_address:$('jAddr').value.trim()});$('postBtn').disabled=false;if(error){err.textContent=error.message;return}S.editing=null;toast('Task updated');await loadAll();return}
+  const pos=S.pick||(locate.done?S.pos:null);if(!pos){$('postBtn').disabled=false;err.textContent='Tap the map to set where the task is, or use your location.';return}
+  const {data,error}=await sb.rpc('create_job',{...base,p_area:$('jArea').value.trim(),p_lat:pos.lat,p_lng:pos.lng,p_address:$('jAddr').value.trim()});
+  $('postBtn').disabled=false;if(error){err.textContent=error.message;return}
+  ls.set('nb-draft',{});S.pick=null;drawPick();toast('Task published. Nearby workers can apply now.');S.tab='mytasks';await loadAll();openDetail(data.id);return;
  }
- if(e.target.id==='editForm'){
-  const err=$('editErr');err.textContent='';
-  const full_name=$('eName').value.trim(),area=$('eArea').value.trim(),phone=$('ePhone').value.replace(/\s+/g,'');
-  const p=await sb.from('profiles').update({full_name,area}).eq('id',S.user.id);if(p.error){err.textContent=p.error.message;return}
-  const upi=$('eUpi').value.trim()||null;
+ if(f.id==='applyForm'){await call('apply_job',{p_job:id,p_note:$('apNote').value.trim()},'Applied! The poster will review applicants.');return}
+ if(f.id==='selectForm'){const fee=Math.round(+$('sFee').value);S.selecting=null;await call('select_applicant',{p_job:id,p_worker:f.dataset.uid,p_scope:$('sScope').value.trim(),p_fee:fee},'Worker selected. They need to confirm the booking.');loadChat(id);return}
+ if(f.id==='termsForm'){await call('update_booking_terms',{p_job:id,p_scope:$('tScope').value.trim(),p_fee:Math.round(+$('tFee').value)},'Terms updated and sent to the worker');loadChat(id);return}
+ if(f.id==='completeForm'){await call('submit_completion',{p_job:id,p_note:$('cNote').value.trim()},'Submitted. The poster will confirm and pay.');return}
+ if(f.id==='chatForm'){const inp=$('chatText'),txt=inp.value.trim();if(!txt)return;inp.value='';const {error}=await sb.rpc('send_message',{p_job:id,p_body:txt});if(error){toast(error.message);inp.value=txt;return}loadChat(id);$('chatText')?.focus();return}
+ if(f.id==='disputeForm'){const err=$('dErr');err.textContent='';let path='';try{const file=$('dProof').files[0];if(file)path=await upload('evidence',file)}catch(x){err.textContent=x.message;return}
+  await call('raise_dispute',{p_job:id,p_reason:$('dReason').value,p_details:$('dDetails').value.trim(),p_proof_path:path},'Dispute reported. NeighborBee support will review it.');loadChat(id);return}
+ if(f.id==='kycForm'){const err=$('kErr');err.textContent='';const file=$('kFile').files[0];if(!file){err.textContent='Choose a file';return}
+  try{const path=await upload('kyc',file);const {error}=await sb.rpc('submit_kyc',{p_doc_type:$('kType').value,p_last4:$('kLast4').value.trim(),p_file_path:path});if(error)throw error;toast('Submitted for verification');await loadAll()}catch(x){err.textContent=x.message}return}
+ if(f.id==='editForm'){const err=$('editErr');err.textContent='';
+  const full_name=$('eName').value.trim(),area=$('eArea').value.trim(),phone=$('ePhone').value.replace(/\s+/g,''),upi=$('eUpi').value.trim()||null,bio=$('eBio').value.trim();
+  const skills=[...document.querySelectorAll('[data-skill][aria-pressed=true]')].map(b=>b.dataset.skill);
   if(upi&&!UPI_RE.test(upi)){err.textContent='That UPI ID doesn\'t look right. It should look like name@bank.';return}
-  const c=await sb.from('contacts').update({...(phone?{phone}:{}),upi}).eq('user_id',S.user.id);
-  if(c.error){err.textContent=phone?'Enter a valid mobile number.':c.error.message;return}
-  S.profile={...S.profile,full_name,area};S.mine={...S.mine,upi,...(phone?{phone}:{})};toast('Profile saved');renderAll();
- }
+  const p=await sb.from('profiles').update({full_name,area,skills,bio}).eq('id',S.user.id);if(p.error){err.textContent=p.error.message;return}
+  const c=await sb.from('contacts').update({...(phone?{phone}:{}),upi}).eq('user_id',S.user.id);if(c.error){err.textContent=phone?'Enter a valid mobile number.':c.error.message;return}
+  toast('Profile saved');await loadAll();return}
+ if(f.id==='supportForm'){const {error}=await sb.from('support_requests').insert({user_id:S.user.id,subject:$('spSubj').value.trim(),message:$('spMsg').value.trim()});if(error){toast(error.message);return}toast('Sent. Support will reply here.');await loadAll();return}
 });
-$('body').addEventListener('click',async e=>{
- if(e.target.closest('#workerSw')){S.worker=!S.worker;ls.set('nb-worker',S.worker);renderAll();return}
- const c=e.target.closest('[data-cat]');if(c){S.cat=c.dataset.cat;renderAll();return}
- const s=e.target.closest('[data-sel]');if(s){selectJob(+s.dataset.sel);return}
- const m=e.target.closest('[data-mine]');if(m){S.mineView=m.dataset.mine;renderPanel();return}
- const r=e.target.closest('[data-rate]');if(r){const {error}=await sb.rpc('rate_job',{p_job:+r.dataset.id,p_stars:+r.dataset.rate});if(error)toast(error.message);else{toast('Thanks for rating!');S.rated.add(+r.dataset.id);loadAll()}return}
- const a=e.target.closest('[data-act]');if(!a)return;
- const id=+a.dataset.id,act=a.dataset.act;
- if(act==='close'){S.sel=null;renderAll();return}
- if(act==='showmap'){const j=S.jobs.find(x=>x.id===id);if(j){map.setView([P(j).lat,P(j).lng],17);if(innerWidth<860)$('map').scrollIntoView({behavior:'smooth'})}return}
- if(act==='payupi'){const j=S.jobs.find(x=>x.id===id);if(j)payJob(j);return}
- if(act==='copyupi'){try{await navigator.clipboard.writeText(a.dataset.upi);toast('UPI ID copied')}catch(e){toast('UPI ID: '+a.dataset.upi)}return}
- if(act==='usegps'){if(!locate.done){locate(true);toast('Getting your location…');return}S.pick={...S.pos};drawPick();map.setView([S.pos.lat,S.pos.lng],16);renderAll();return}
- if(act==='contact'){const {data,error}=await sb.rpc('get_job_contact',{p_job:id});if(error){toast(error.message);return}S.contacts[id]=data?.[0]||{phone:''};renderPanel();return}
- const fn={accept:'accept_job',done:'mark_job_done',confirm:'confirm_job',cancel:'cancel_job',withdraw:'withdraw_job'}[act];if(!fn)return;
- a.disabled=true;const {error}=await sb.rpc(fn,{p_job:id});a.disabled=false;
- if(error){toast(error.message);loadAll();return}
- const msg={accept:'Accepted! The poster has been notified.',done:'Marked done. The poster will confirm.',confirm:'Task completed. Please rate your helper.',cancel:'Task cancelled',withdraw:'You withdrew from the task'}[act];
- toast(msg);if(act==='accept'){S.tab='mine';S.mineView='working'}
- const job=S.jobs.find(x=>x.id===id);
- await loadAll();
- if(act==='confirm'&&job)payJob(job);
+
+/* ================= ADMIN CONSOLE ================= */
+const ATABS=[['overview','Overview'],['users','Users'],['kyc','KYC review'],['tasks','Tasks'],['ledger','Commission & ledger'],['disputes','Disputes'],['support','Support desk'],['settings','Settings']];
+async function loadAdmin(){
+ if(!isAdmin())return;const A=S.admin;
+ const r=await Promise.all([sb.rpc('admin_list_users'),sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(1000),sb.from('job_applications').select('id,job_id,worker_id,status'),
+  sb.from('ledger').select('*').order('created_at',{ascending:false}),sb.from('kyc_submissions').select('*').order('created_at',{ascending:false}),sb.from('disputes').select('*').order('created_at',{ascending:false}),
+  sb.from('support_requests').select('*').order('created_at',{ascending:false}),sb.from('categories').select('*').order('sort'),sb.from('app_settings').select('*'),sb.from('bookings').select('*')]);
+ const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);return}
+ const [u,j,ap,l,k,d,sp,c,set,bk]=r.map(x=>x.data);
+ A.users=u;A.data={jobs:j,apps:ap,ledger:l,kyc:k,disputes:d,support:sp,cats:c,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),bookings:Object.fromEntries(bk.map(b=>[b.job_id,b]))};
+ u.forEach(x=>S.people[x.id]=Object.assign(S.people[x.id]||{},x));renderAdmin();
+}
+const uname=id=>esc((S.admin.users.find(u=>u.id===id)||{}).full_name||'—');
+function renderAdmin(){
+ const A=S.admin,D=A.data;if(!D.jobs){$('vAdmin').innerHTML='<p class="mut">Loading…</p>';return}
+ const cnt=(arr,f)=>arr.filter(f).length,sum=(arr,f)=>arr.filter(f).reduce((s,x)=>s+x.amount,0);
+ let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Admin console</h2><button class="btn ghost sm" data-aact="refresh">Refresh</button></div>
+ <div class="seg" style="margin-top:12px" role="tablist">${ATABS.map(([k,l])=>{const n=k==='kyc'?cnt(D.kyc,x=>x.status==='pending'):k==='disputes'?cnt(D.disputes,x=>['reported','under_review'].includes(x.stage)):k==='support'?cnt(D.support,x=>x.status==='open'):0;return `<button data-atab="${k}" aria-pressed="${A.tab===k}">${l}${n?` (${n})`:''}</button>`}).join('')}</div>`;
+ const T=A.tab;
+ if(T==='overview'){
+  h+=`<div class="kpis"><div><span class="mut sm">Users</span><b>${A.users.length}</b><span class="mut sm">${cnt(A.users,x=>x.kyc_status==='verified')} KYC verified · ${cnt(A.users,x=>x.suspended)} suspended</span></div>
+  <div><span class="mut sm">Open tasks</span><b>${cnt(D.jobs,x=>x.status==='open')}</b><span class="mut sm">${D.apps.filter(a=>a.status==='pending').length} pending applications</span></div>
+  <div><span class="mut sm">In progress</span><b>${cnt(D.jobs,x=>['selected','booked','done'].includes(x.status))}</b><span class="mut sm">selected / booked / submitted</span></div>
+  <div><span class="mut sm">Completed tasks</span><b>${cnt(D.jobs,x=>x.status==='completed')}</b><span class="mut sm">${rs(sum(D.ledger,x=>x.kind==='worker_payout'))} worker payouts</span></div>
+  <div><span class="mut sm">Commission earned</span><b>${rs(sum(D.ledger,x=>x.kind==='platform_commission'&&x.status==='confirmed'))}</b><span class="mut sm">${rs(sum(D.ledger,x=>x.kind==='platform_commission'&&['due','paid'].includes(x.status)))} awaiting confirmation</span></div>
+  <div><span class="mut sm">Needs attention</span><b>${cnt(D.kyc,x=>x.status==='pending')+cnt(D.disputes,x=>['reported','under_review'].includes(x.stage))+cnt(D.support,x=>x.status==='open')}</b><span class="mut sm">KYC, disputes, support</span></div></div>
+  ${!D.settings.platform_upi?`<div class="banner">Set NeighborBee's UPI ID in Settings so posters can pay the 10% commission.</div>`:''}`;
+ }
+ if(T==='users'){const q=(A.uq||'').toLowerCase();const list=A.users.filter(u=>!q||(u.full_name+' '+(u.email||'')+' '+(u.phone||'')+' '+(u.area||'')).toLowerCase().includes(q));
+  h+=`<div class="search" style="margin-top:12px;max-width:420px"><input id="uq" placeholder="Search name, email, phone, locality" value="${esc(A.uq||'')}"></div>
+  <div class="scroll"><table class="t stack"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>KYC</th><th>Posted</th><th>Done</th><th>Rating</th><th>Status</th><th></th></tr></thead><tbody>
+  ${list.map(u=>`<tr><td data-l="Name"><b>${esc(u.full_name)}</b>${u.is_admin?' <span class="tag">admin</span>':''}<div class="mut sm">${esc(u.area||'')}</div></td><td data-l="Email">${esc(u.email||'')}</td><td data-l="Phone">${esc(u.phone||'')}</td><td data-l="KYC">${st(KYC_ST,u.kyc_status)}</td><td data-l="Posted" class="n">${u.jobs_posted}</td><td data-l="Done" class="n">${u.jobs_done}</td><td data-l="Rating" class="n">${u.rating??'—'}</td>
+  <td data-l="Status">${u.suspended?'<span class="status s-suspended">Suspended</span>':'<span class="status s-completed">Active</span>'}</td><td>${u.is_admin?'':`<button class="btn ${u.suspended?'ghost':'red'} sm" data-aact="${u.suspended?'restore':'suspend'}" data-uid="${u.id}">${u.suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+ }
+ if(T==='kyc'){const list=D.kyc;
+  h+=list.length?list.map(k=>`<div class="sheet"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${uname(k.user_id)}</b>${st({pending:'Pending',approved:'Approved',rejected:'Rejected'},k.status)}</div>
+  <dl class="kv"><dt>Document</dt><dd>${esc(k.doc_type.replace('_',' '))} · ending ${esc(k.doc_last4)}</dd><dt>Submitted</dt><dd>${dt(k.created_at)}</dd>${k.review_note?`<dt>Note</dt><dd>${esc(k.review_note)}</dd>`:''}</dl>
+  <div class="btns"><button class="btn ghost sm" data-aact="viewdoc" data-bucket="kyc" data-path="${esc(k.file_path)}">View document</button>${k.status==='pending'?`<button class="btn sm" data-aact="kycok" data-id="${k.id}">Approve</button><button class="btn red sm" data-aact="kycno" data-id="${k.id}">Reject</button>`:''}</div>
+  ${k.status==='pending'?`<input class="i" id="kn-${k.id}" placeholder="Note to user (required for rejection)" style="margin-top:8px">`:''}</div>`).join(''):'<div class="empty">No KYC submissions yet.</div>';
+ }
+ if(T==='tasks'){const f=A.tf||'all';const list=D.jobs.filter(j=>f==='all'||j.status===f);
+  h+=`<div class="filters">${['all','open','selected','booked','done','completed','cancelled'].map(s=>`<button data-aact="tf" data-v="${s}" aria-pressed="${f===s}">${s==='all'?'All':JOB_ST[s]} (${s==='all'?D.jobs.length:cnt(D.jobs,x=>x.status===s)})</button>`).join('')}</div>
+  <div class="scroll"><table class="t stack"><thead><tr><th>#</th><th>Task</th><th>Poster</th><th>Worker</th><th>Applicants</th><th>Fee</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody>
+  ${list.map(j=>`<tr><td data-l="#">${j.id}</td><td data-l="Task"><b>${esc(j.title)}</b><div class="mut sm">${esc(j.area)} · ${esc(catLabel(j.category).split(/[,&]/)[0])}</div></td><td data-l="Poster">${uname(j.poster_id)}</td><td data-l="Worker">${j.worker_id?uname(j.worker_id):'—'}</td>
+  <td data-l="Applicants" class="n">${D.apps.filter(a=>a.job_id===j.id).length}</td><td data-l="Fee" class="n">${rs(D.bookings[j.id]?.agreed_fee||j.pay)}</td><td data-l="Status">${st(JOB_ST,j.status)}</td><td data-l="Updated">${ago(j.updated_at||j.created_at)}</td>
+  <td><button class="btn ghost sm" data-aact="taskview" data-id="${j.id}">Logs &amp; chat</button>${['open','selected','booked','done'].includes(j.status)?` <button class="btn red sm" data-aact="taskcancel" data-id="${j.id}">Cancel</button>`:''}</td></tr>
+  ${A.view===j.id?`<tr><td colspan="9"><div class="sheet soft" id="aview">Loading…</div></td></tr>`:''}`).join('')}</tbody></table></div>`;
+ }
+ if(T==='ledger'){const comm=D.ledger.filter(x=>x.kind==='platform_commission');
+  h+=`<div class="kpis"><div><span class="mut sm">Commission confirmed</span><b>${rs(sum(comm,x=>x.status==='confirmed'))}</b></div><div><span class="mut sm">Commission marked paid</span><b>${rs(sum(comm,x=>x.status==='paid'))}</b><span class="mut sm">confirm once received</span></div><div><span class="mut sm">Commission due</span><b>${rs(sum(comm,x=>x.status==='due'))}</b></div><div><span class="mut sm">Worker payouts</span><b>${rs(sum(D.ledger,x=>x.kind==='worker_payout'))}</b><span class="mut sm">${rs(sum(D.ledger,x=>x.kind==='worker_payout'&&x.status==='confirmed'))} confirmed by workers</span></div></div>
+  <div class="scroll"><table class="t stack"><thead><tr><th>Date</th><th>Task</th><th>Type</th><th>Payer</th><th>Payee</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
+  ${D.ledger.map(l=>{const j=D.jobs.find(x=>x.id===l.job_id);return `<tr><td data-l="Date">${dt(l.created_at)}</td><td data-l="Task">#${l.job_id} ${esc(j?.title||'')}</td><td data-l="Type">${l.kind==='platform_commission'?'Commission (10%)':'Worker payout (90%)'}</td><td data-l="Payer">${uname(l.payer_id)}</td><td data-l="Payee">${l.payee_id?uname(l.payee_id):'NeighborBee'}</td><td data-l="Amount" class="n"><b>${rs(l.amount)}</b></td><td data-l="Status">${st(LED_ST,l.status)}${l.note?`<div class="mut sm">${esc(l.note)}</div>`:''}</td>
+  <td>${l.kind==='platform_commission'&&['due','paid'].includes(l.status)?`<button class="btn sm" data-aact="commok" data-id="${l.id}">Confirm received</button>`:''}${l.status==='refund_due'?`<button class="btn ghost sm" data-aact="refunded" data-id="${l.id}">Mark refunded</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+ }
+ if(T==='disputes'){
+  h+=D.disputes.length?D.disputes.map(d=>{const j=D.jobs.find(x=>x.id===d.job_id);return `<div class="sheet ${['reported','under_review'].includes(d.stage)?'hl':''}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Dispute #${d.id} · ${esc(j?.title||'Task #'+d.job_id)}</b>${st(DSP_ST,d.stage)}</div>
+  <dl class="kv"><dt>Raised by</dt><dd>${uname(d.raised_by)}</dd><dt>Against</dt><dd>${uname(d.against_id)}</dd><dt>Reason</dt><dd>${esc(DSP_REASON[d.reason])}</dd><dt>Details</dt><dd>${esc(d.details)}</dd><dt>Reported</dt><dd>${dt(d.created_at)}</dd>${d.decision?`<dt>Decision</dt><dd>${esc(DSP_DEC[d.decision])} — ${esc(d.resolution_note)}</dd>`:''}${d.enforcement_note?`<dt>Enforcement</dt><dd>${esc(d.enforcement_note)}</dd>`:''}</dl>
+  <div class="btns">${d.proof_path?`<button class="btn ghost sm" data-aact="viewdoc" data-bucket="evidence" data-path="${esc(d.proof_path)}">View proof</button>`:''}<button class="btn ghost sm" data-aact="taskview" data-id="${d.job_id}" data-keep="1">Chat &amp; logs</button>
+  ${d.stage==='reported'?`<button class="btn sm" data-aact="dreview" data-id="${d.id}">Start review</button>`:''}</div>
+  ${A.view===d.job_id?`<div class="sheet soft" id="aview">Loading…</div>`:''}
+  ${['reported','under_review'].includes(d.stage)?`<div class="row2" style="margin-top:8px"><select class="i" id="dd-${d.id}">${Object.entries(DSP_DEC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input class="i" id="dn-${d.id}" placeholder="Resolution note"></div><div class="btns"><button class="btn dark sm" data-aact="dsettle" data-id="${d.id}">Settle</button></div>`:''}
+  ${d.stage==='settled'?`<div class="row2" style="margin-top:8px"><select class="i" id="de-${d.id}"><option value="">No suspension</option><option value="${d.raised_by}">Suspend ${uname(d.raised_by)}</option><option value="${d.against_id}">Suspend ${uname(d.against_id)}</option></select><input class="i" id="den-${d.id}" placeholder="Enforcement note"></div><div class="btns"><button class="btn red sm" data-aact="denforce" data-id="${d.id}">Enforce</button><button class="btn ghost sm" data-aact="dclose" data-id="${d.id}">Close without enforcement</button></div>`:''}
+  ${d.stage==='enforced'?`<div class="btns"><button class="btn ghost sm" data-aact="dclose" data-id="${d.id}">Close</button></div>`:''}</div>`}).join(''):'<div class="empty">No disputes.</div>';
+ }
+ if(T==='support'){
+  h+=D.support.length?D.support.map(r=>`<div class="sheet"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(r.subject)}</b>${st({open:'Open',answered:'Answered',closed:'Closed'},r.status)}</div><div class="mut sm">${uname(r.user_id)} · ${dt(r.created_at)}</div><p class="sm" style="margin:6px 0 0">${esc(r.message)}</p>${r.admin_reply?`<p class="sm"><b>Reply:</b> ${esc(r.admin_reply)}</p>`:''}
+  ${r.status!=='closed'?`<textarea class="i" id="sr-${r.id}" placeholder="Reply to user" style="margin-top:6px">${esc(r.admin_reply)}</textarea><div class="btns"><button class="btn sm" data-aact="sreply" data-id="${r.id}">Send reply</button><button class="btn ghost sm" data-aact="sclose" data-id="${r.id}">Reply &amp; close</button></div>`:''}</div>`).join(''):'<div class="empty">No support requests.</div>';
+ }
+ if(T==='settings'){
+  h+=`<div class="sheet"><b>Commission</b><p class="sm" style="margin:4px 0 0">Worker ${100-Number(D.settings.commission_pct||10)}% · NeighborBee ${D.settings.commission_pct||10}% (fixed business rule).</p>
+  <label class="f" for="setUpi">NeighborBee UPI ID (receives the commission)</label><input class="i" id="setUpi" placeholder="neighborbee@okaxis" value="${esc(D.settings.platform_upi||'')}" autocapitalize="off">
+  <label class="f" for="setName">Payee name shown in UPI apps</label><input class="i" id="setName" value="${esc(D.settings.platform_name||'NeighborBee')}">
+  <div class="btns"><button class="btn" data-aact="savesettings">Save settings</button></div></div>
+  <div class="sheet"><b>Task categories</b><p class="mut sm" style="margin:4px 0 0">Inactive categories stay on old tasks but can't be chosen for new ones.</p>
+  <div class="scroll"><table class="t"><thead><tr><th>Key</th><th>Label</th><th>Order</th><th>Active</th><th></th></tr></thead><tbody>
+  ${D.cats.map(c=>`<tr><td>${esc(c.key)}</td><td><input class="i" id="cl-${esc(c.key)}" value="${esc(c.label)}"></td><td><input class="i" id="cs-${esc(c.key)}" type="number" value="${c.sort}" style="width:80px"></td><td><input type="checkbox" id="ca-${esc(c.key)}" ${c.active?'checked':''}></td><td><button class="btn ghost sm" data-aact="savecat" data-key="${esc(c.key)}">Save</button></td></tr>`).join('')}
+  <tr><td><input class="i" id="cl-new-key" placeholder="new_key"></td><td><input class="i" id="cl-new" placeholder="Label"></td><td><input class="i" id="cs-new" type="number" value="50" style="width:80px"></td><td><input type="checkbox" id="ca-new" checked></td><td><button class="btn sm" data-aact="addcat">Add</button></td></tr></tbody></table></div></div>`;
+ }
+ $('vAdmin').innerHTML=h;
+ if(A.view)loadAdminView(A.view);
+}
+async function loadAdminView(id){
+ const [m,e,p]=await Promise.all([sb.from('messages').select('*').eq('job_id',id).order('created_at'),sb.from('job_events').select('*').eq('job_id',id).order('created_at'),sb.rpc('get_job_contact',{p_job:id})]);
+ const el=$('aview');if(!el)return;const j=S.admin.data.jobs.find(x=>x.id===id),b=S.admin.data.bookings[id];
+ el.innerHTML=`<b>Task #${id}</b>${b?` · agreed ${rs(b.agreed_fee)} (worker ${rs(b.worker_amount)}, commission ${rs(b.commission_amount)})${b.locked?' · locked':''}<div class="sm">Scope: ${esc(b.agreed_scope)}</div>`:''}
+ ${(p.data||[]).length?`<div class="sm">Contacts: ${(p.data||[]).map(c=>esc(c.full_name)+' '+esc(c.phone||'')).join(' · ')}</div>`:''}
+ <h3 style="margin-top:10px">Chat</h3><div class="chat">${(m.data||[]).map(x=>`<div class="msg ${x.kind==='system'?'sys':''}">${esc(x.body)}<small>${x.kind==='system'?'System':uname(x.sender_id)} · ${dt(x.created_at)}</small></div>`).join('')||'<span class="mut sm">No messages</span>'}</div>
+ <h3 style="margin-top:10px">Activity log</h3><ul class="tl">${(e.data||[]).map(x=>`<li><b>${esc(EVT[x.event]||x.event)}</b> <span class="mut">· ${dt(x.created_at)} · ${x.actor_id?uname(x.actor_id):'system'}</span></li>`).join('')}</ul>`;
+}
+async function acall(fn,args,ok){const {error}=await sb.rpc(fn,args);if(error){toast(error.message);return false}if(ok)toast(ok);await loadAdmin();return true}
+$('vAdmin').addEventListener('input',e=>{if(e.target.id==='uq'){S.admin.uq=e.target.value;renderAdmin();const q=$('uq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+$('vAdmin').addEventListener('click',async e=>{
+ const t=e.target.closest('[data-atab]');if(t){S.admin.tab=t.dataset.atab;S.admin.view=null;renderAdmin();return}
+ const a=e.target.closest('[data-aact]');if(!a)return;const id=+a.dataset.id,act=a.dataset.aact,v=x=>($(x)?.value||'').trim();
+ switch(act){
+  case 'refresh':loadAdmin();return;
+  case 'tf':S.admin.tf=a.dataset.v;renderAdmin();return;
+  case 'taskview':S.admin.view=S.admin.view===id?null:id;renderAdmin();return;
+  case 'viewdoc':{const w=window.open('','_blank');const {data,error}=await sb.storage.from(a.dataset.bucket).createSignedUrl(a.dataset.path,300);if(error){if(w)w.close();toast(error.message);return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
+  case 'suspend':await acall('admin_set_suspended',{p_user:a.dataset.uid,p_suspended:true,p_reason:'Suspended by admin'},'User suspended');return;
+  case 'restore':await acall('admin_set_suspended',{p_user:a.dataset.uid,p_suspended:false,p_reason:'Restored by admin'},'User restored');return;
+  case 'kycok':await acall('admin_review_kyc',{p_id:id,p_approve:true,p_note:v('kn-'+id)},'KYC approved — user is now Verified');return;
+  case 'kycno':if(!v('kn-'+id)){toast('Add a note explaining the rejection');$('kn-'+id)?.focus();return}await acall('admin_review_kyc',{p_id:id,p_approve:false,p_note:v('kn-'+id)},'KYC rejected');return;
+  case 'taskcancel':await acall('admin_cancel_job',{p_job:id,p_reason:'Cancelled by NeighborBee admin'},'Task cancelled');return;
+  case 'commok':await acall('confirm_received',{p_entry:id},'Commission confirmed as received');return;
+  case 'refunded':await acall('admin_mark_refunded',{p_entry:id},'Marked refunded');return;
+  case 'dreview':await acall('admin_dispute_review',{p_id:id},'Dispute moved to Review');return;
+  case 'dsettle':if(!v('dn-'+id)){toast('Add a resolution note');return}await acall('admin_dispute_settle',{p_id:id,p_decision:v('dd-'+id),p_note:v('dn-'+id)},'Dispute settled');return;
+  case 'denforce':await acall('admin_dispute_enforce',{p_id:id,p_suspend_user:v('de-'+id)||null,p_note:v('den-'+id)},'Enforcement applied');return;
+  case 'dclose':await acall('admin_dispute_close',{p_id:id},'Dispute closed');return;
+  case 'sreply':await acall('admin_reply_support',{p_id:id,p_reply:v('sr-'+id),p_close:false},'Reply sent');return;
+  case 'sclose':await acall('admin_reply_support',{p_id:id,p_reply:v('sr-'+id),p_close:true},'Replied and closed');return;
+  case 'savesettings':{const upi=v('setUpi');if(upi&&!UPI_RE.test(upi)){toast('That UPI ID does not look right');return}if(await acall('admin_set_setting',{p_key:'platform_upi',p_value:upi},null))await acall('admin_set_setting',{p_key:'platform_name',p_value:v('setName')||'NeighborBee'},'Settings saved');S.settings.platform_upi=upi;return}
+  case 'savecat':{const k=a.dataset.key;await acall('admin_upsert_category',{p_key:k,p_label:v('cl-'+k),p_active:$('ca-'+k).checked,p_sort:+v('cs-'+k)||0},'Category saved');return}
+  case 'addcat':{const k=v('cl-new-key').toLowerCase();if(!/^[a-z_]{2,30}$/.test(k)||!v('cl-new')){toast('Key: 2–30 lowercase letters/underscores, and a label');return}await acall('admin_upsert_category',{p_key:k,p_label:v('cl-new'),p_active:$('ca-new').checked,p_sort:+v('cs-new')||50},'Category added');return}
+ }
 });
 }
 
