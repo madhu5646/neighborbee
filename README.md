@@ -29,7 +29,12 @@ One account, two modes (switch at the top): **Poster** and **Worker**. Admins al
 - Support desk in Profile; admin replies in the console. Suspended users can view but not post, apply or chat.
 
 ## Admin console
-Overview KPIs · Users (search, suspend/restore) · KYC review · Tasks (status, chat & activity logs, cancel) · Commission & ledger · Disputes · Support desk · Settings (NeighborBee UPI ID, categories).
+Overview KPIs · Users (search, suspend/restore) · KYC review · Tasks (status, chat & activity logs, cancel) · Commission & ledger · Disputes · Support desk · Settings (NeighborBee UPI ID, categories) · Access & security.
+
+**Who can open it:** only accounts on the admin list, checked by the database on every admin action. One **owner** account manages the list (add an admin by the email of an existing account, or remove one). The owner can't be removed or suspended, only the owner can suspend an admin, and admin rights stop working while an account is suspended. Every access or settings change is written to an activity log. The same screen has the **Require KYC** switch: when on, only KYC-verified users can post or apply.
+
+## App design
+Mobile-first, modelled on quick-commerce and ride-hailing apps: bottom tab bar, locality header, **Hire / Earn** switch, category tiles and "post again" on Home, live task trackers with progress, ride-request-style task cards with one-tap **Apply**, a ride-style task screen (status banner, progress steps, helper card with call / chat / directions), and an Earnings tab for workers.
 
 ## Tech
 - Front end: single-page installable web app (`index.html`, `sw.js`, `manifest.webmanifest`), Leaflet + OpenStreetMap, hosted on GitHub Pages.
