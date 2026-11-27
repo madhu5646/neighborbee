@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeighborBee</title>
+<meta name="theme-color" content="#F6C01E">
+<meta name="description" content="NeighborBee — post small jobs nearby or earn by doing them.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NeighborBee">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: friendly, quick, local — a working product, not a pitch
+   IDEA: a neighbourhood map dotted with honey-coloured job pins, like a hive board
+   PICTURE: the live map itself with bee pins you can tap, post onto and accept
+   COLOUR and TYPE: honey yellow #F6C01E on charcoal ink, white ground; Plus Jakarta Sans
+   LAYOUT: site header, app (panel + map), how-it-works band, footer; stacks under 860px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15130e);--ink:light-dark(#1a1710,#f4efe2);--mut:light-dark(#6b6556,#a9a290);
+--line:light-dark(#ebe6d8,#2e2a20);--card:light-dark(#ffffff,#1e1b14);--soft:light-dark(#fbf7ea,#211d14);
+--honey:#F6C01E;--honeyd:#d9a400;--dark:#1a1710;--ok:#1f9d55;
+--land:light-dark(#eef0ea,#23221c);--road:light-dark(#ffffff,#3a3629);--ring:light-dark(#f8d977,#6b5820);
+--park:light-dark(#cfe8c4,#2c3b25);--water:light-dark(#bfdcf2,#1f3446);--lbl:light-dark(#4a4536,#c8c0aa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+header.site{display:flex;align-items:center;gap:16px;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none;color:var(--ink)}
+.logo b{color:var(--honeyd)}
+nav.links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+nav.links a{color:var(--mut);text-decoration:none;font-weight:600;font-size:15px}
+nav.links a:hover{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.app{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);height:calc(100vh - 66px);min-height:600px;max-height:900px}
+.panel{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:14px 6px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);min-height:48px}
+.tabs button[aria-selected=true]{background:var(--honey);color:var(--dark)}
+.body{overflow-y:auto;padding:18px;flex:1}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:22px;letter-spacing:-.01em}
+h3{font-size:17px}
+.mut{color:var(--mut);font-size:14px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 6px}
+input.i,select.i,textarea.i{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;font-size:16px;min-height:46px}
+textarea.i{min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;min-height:46px;font-weight:700;background:var(--honey);color:var(--dark);width:100%;font-size:16px}
+.btn:hover{background:#ffcf3a}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+.btn.dark{background:var(--dark);color:#fff}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);min-height:46px}
+.search input{border:0;background:none;flex:1;font-size:16px;padding:10px 0;outline:none}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.sw{width:50px;height:28px;border-radius:99px;border:0;background:#c9c3b2;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{left:25px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.cats button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;min-height:36px}
+.cats button[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.list{display:grid;gap:10px;margin-top:10px}
+.job{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);text-align:left;width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+.job.sel{border-color:var(--honeyd);box-shadow:0 0 0 2px var(--honey) inset}
+.ic{width:40px;height:40px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--honeyd)}
+.ic svg{width:22px;height:22px}
+.job .t{font-weight:700;font-size:15px;line-height:1.25}
+.job .m{font-size:13px;color:var(--mut)}
+.pay{font-weight:800;white-space:nowrap}
+.sheet{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card);box-shadow:0 10px 30px #0000001a;margin-top:12px}
+.kv{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;font-size:14px;margin:12px 0;padding:10px 0;border-block:1px solid var(--line)}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.status{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.status.open{background:#fff4cc;color:#7a5b00;border-color:#f3dc85}
+.status.acc{background:#e3f0ff;color:#174f8f;border-color:#b9d5f5}
+.status.done{background:#dcf5e6;color:#14663a;border-color:#a8e0bf}
+.empty{text-align:center;padding:24px 10px;color:var(--mut);font-size:14px}
+.big{font-size:clamp(34px,6vw,44px);font-weight:800;letter-spacing:-.02em}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tx .a{font-weight:700;text-align:right;white-space:nowrap}.tx .a.p{color:var(--ok)}
+.mapwrap{position:relative;background:var(--land);overflow:hidden}
+.mapwrap svg{position:absolute;inset:0;width:100%;height:100%}
+.maptop{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
+.maptop .chip{background:var(--card);box-shadow:0 4px 14px #00000014;pointer-events:auto}
+.pin{cursor:pointer}
+.pin .bd{fill:#1a1710;stroke:#fff;stroke-width:1.2}
+.pin.mine .bd{fill:var(--honeyd)}
+.pin.sel .bd{fill:var(--ok)}
+.pin.acc .bd{fill:#2c6db3}
+.pin text{font-size:6.5px;font-weight:700;fill:var(--lbl);paint-order:stroke;stroke:var(--land);stroke-width:2.5px}
+.drop{animation:drop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}to{transform:none;opacity:1}}
+.you{animation:pulse 2s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{0%{opacity:.6;transform:scale(.6)}100%{opacity:0;transform:scale(2.2)}}
+@media(prefers-reduced-motion:reduce){.drop,.you{animation:none}}
+.modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.mbox{background:var(--card);border-radius:22px;max-width:380px;width:100%;padding:26px 22px;text-align:center;position:relative}
+.mbox .x{position:absolute;top:10px;right:10px;border:0;background:none;width:44px;height:44px;font-size:22px;color:var(--mut)}
+.check{width:72px;height:72px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto 12px}
+.stars{display:flex;justify-content:center;gap:4px;margin:10px 0 16px}
+.stars button{border:0;background:none;width:40px;height:40px;color:#d6cfbd;padding:0}
+.stars button.on{color:var(--honey)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;z-index:60;box-shadow:0 10px 30px #0004;display:none;max-width:90vw}
+.toast.on{display:block}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;max-width:1240px;margin:24px auto 0}
+.how div{border-top:3px solid var(--honey);padding-top:14px}
+.how b{display:block;font-size:18px;margin-bottom:6px}
+.hero{max-width:1240px;margin:0 auto}
+.hero h2{font-size:clamp(28px,4vw,42px)}
+footer{border-top:1px solid var(--line);padding:22px max(5vw,16px);display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;color:var(--mut);font-size:14px}
+.note{font-size:12px;color:var(--mut);margin-top:14px}
+@media(max-width:860px){
+ .app{grid-template-columns:1fr;height:auto;max-height:none}
+ .mapwrap{order:-1;height:48vh;min-height:320px}
+ .panel{border-right:0;border-top:1px solid var(--line)}
+ .body{overflow:visible}
+ nav.links{display:none}
+ .how{grid-template-columns:1fr}
+ .chip#walletChip{margin-left:auto}
+}
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#top" aria-label="NeighborBee home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><use href="#bee"/></svg><span>Neighbor<b>Bee</b></span></a>
+  <nav class="links"><a href="#how">How it works</a><a href="#workers">Earn as a worker</a><a href="#safety">Safety</a></nav>
+  <button class="chip" id="installBtn" type="button" hidden style="background:var(--honey);color:var(--dark);border-color:var(--honeyd)">Install app</button>
+  <button class="chip" id="walletChip" type="button" aria-label="Open wallet">Wallet <span id="walletAmt">₹0</span></button>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="bee">
+      <ellipse cx="14" cy="13" rx="7" ry="5" fill="#fff" stroke="#1a1710" stroke-width="1.5" opacity=".95"/>
+      <ellipse cx="25" cy="12" rx="7" ry="5" fill="#fff" stroke="#1a1710" stroke-width="1.5" opacity=".95"/>
+      <ellipse cx="20" cy="24" rx="12" ry="10" fill="#F6C01E" stroke="#1a1710" stroke-width="2"/>
+      <path d="M13 17q7-3 14 0v3q-7-3-14 0zM9 24q11-3 22 0v3.5q-11-3-22 0z" fill="#1a1710"/>
+      <circle cx="16" cy="30" r="1.4" fill="#1a1710"/><circle cx="24" cy="30" r="1.4" fill="#1a1710"/>
+    </g>
+    <g id="minibee"><circle r="5.6" fill="#F6C01E"/><path d="M-5 -1.4h10v1.5h-10zM-4.4 1.6h8.8v1.4h-8.8z" fill="#1a1710"/><ellipse cx="-2.4" cy="-5" rx="2.3" ry="1.6" fill="#fff"/><ellipse cx="2.4" cy="-5" rx="2.3" ry="1.6" fill="#fff"/></g>
+  </defs>
+</svg>
+
+<main id="top" class="app">
+  <section class="panel" aria-label="NeighborBee app">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-post" aria-selected="true" data-tab="post">Post a job</button>
+      <button role="tab" id="t-browse" aria-selected="false" data-tab="browse">Browse jobs</button>
+      <button role="tab" id="t-wallet" aria-selected="false" data-tab="wallet">Wallet</button>
+    </div>
+    <div class="body" id="body"></div>
+  </section>
+  <section class="mapwrap" aria-label="Map of nearby tasks">
+    <div class="maptop"><span class="chip" id="mapInfo">Bengaluru</span></div>
+    <svg id="map" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of Bengaluru neighbourhoods with task pins"></svg>
+  </section>
+</main>
+
+<section class="band" id="how">
+  <div class="hero">
+    <h2>Get small jobs done by people next door</h2>
+    <p class="mut" style="max-width:62ch;font-size:16px">Post a task with a payout, a neighbour nearby picks it up, and they're paid to their wallet when it's done.</p>
+    <div class="how">
+      <div><b>1. Post a task</b><span class="mut">Say what you need, where and when, and what you'll pay. It shows up on the map at once.</span></div>
+      <div id="workers"><b>2. A neighbour accepts</b><span class="mut">People in Worker Mode see tasks sorted by distance and take the ones that suit them.</span></div>
+      <div id="safety"><b>3. Done and paid</b><span class="mut">You confirm the work, payment is released to the worker's wallet, and you both leave a rating.</span></div>
+    </div>
+  </div>
+</section>
+<footer><span id="iosHint" hidden>On iPhone: tap Share, then “Add to Home Screen” to install.</span><span>NeighborBee — Connecting neighbours, completing tasks</span><span>Prototype with sample data · no real payments</span></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const ME={x:250,y:210,area:'HSR Layout'};
+const KM=0.055;
+const AREAS={'HSR Layout':[256,218],'Koramangala':[226,172],'BTM Layout':[196,200],'Indiranagar':[258,112],'MG Road':[205,104],'Jayanagar':[166,186],'Bellandur':[304,182],'Domlur':[240,138],'Malleshwaram':[150,62],'Electronic City':[270,278],'Whitefield':[360,110]};
+const CATS={home:'Home & cleaning',garden:'Garden',pets:'Pets',errand:'Errands',repair:'Repairs',beauty:'Beauty',tech:'Tech help',tutor:'Tutoring'};
+const ICON={
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+garden:'<path d="M12 21V11M12 11c0-4 3-7 8-7 0 5-3 8-8 7zM12 14c0-3-2-6-7-6 0 4 3 6 7 6z"/>',
+pets:'<circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3z"/>',
+errand:'<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+repair:'<path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z"/>',
+beauty:'<circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/>',
+tech:'<rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/>',
+tutor:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>'};
+const icon=c=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[c]||ICON.home}</svg>`;
+const NAMES=['Ravi K.','Priya S.','Arjun M.','Meera N.','Kiran R.','Divya P.'];
+const SEED=()=>({
+ wallet:1850,worker:true,tab:'post',sel:null,cat:'all',q:'',
+ jobs:[
+  {id:1,t:'Garden & Balcony Care',cat:'garden',pay:500,dur:'2 hrs',area:'HSR Layout',x:266,y:226,desc:'Watering plants & balcony cleaning',by:'Ananya R.',when:'ASAP / Today',st:'open'},
+  {id:2,t:'Dog Walk Needed',cat:'pets',pay:300,dur:'1 hr',area:'Koramangala',x:229,y:178,desc:'Evening walk for a friendly golden retriever',by:'Sameer T.',when:'Today, 6 pm',st:'open'},
+  {id:3,t:'Grocery Shopping',cat:'errand',pay:250,dur:'45 min',area:'BTM Layout',x:198,y:204,desc:'Weekly groceries from the supermarket, list provided',by:'Lakshmi V.',when:'ASAP / Today',st:'open'},
+  {id:4,t:'Haircut at Home',cat:'beauty',pay:600,dur:'1 hr',area:'Indiranagar',x:262,y:116,desc:'Haircut for an elderly parent at home',by:'Neha G.',when:'Tomorrow morning',st:'open'},
+  {id:5,t:'Laptop & Printer Setup',cat:'tech',pay:400,dur:'1.5 hrs',area:'Bellandur',x:306,y:178,desc:'Set up a new laptop, Wi-Fi printer and backups',by:'Rahul D.',when:'This weekend',st:'open'},
+  {id:6,t:'Furniture Assembly',cat:'repair',pay:700,dur:'3 hrs',area:'Domlur',x:242,y:142,desc:'Assemble a wardrobe and a study table',by:'Farah K.',when:'Saturday',st:'open'},
+  {id:7,t:'Maths Tutoring, Class 8',cat:'tutor',pay:450,dur:'1 hr',area:'Jayanagar',x:170,y:190,desc:'Weekly maths help, two sessions',by:'Suresh B.',when:'Weekdays, 5 pm',st:'open'}],
+ tx:[{d:'Delivered documents · MG Road',a:350,ts:'24 Nov'},{d:'Plant care · HSR Layout',a:500,ts:'21 Nov'},{d:'Opening balance',a:1000,ts:'18 Nov'}]
+});
+let S;
+try{S=JSON.parse(localStorage.getItem('nbee-v1'))}catch(e){}
+if(!S||!S.jobs)S=SEED();
+const save=()=>{try{localStorage.setItem('nbee-v1',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'₹'+Number(n).toLocaleString('en-IN');
+const dist=j=>Math.hypot(j.x-ME.x,j.y-ME.y)*KM;
+const dkm=j=>dist(j).toFixed(1)+' km';
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* ---------- map ---------- */
+function baseMap(){
+ const parks=[[120,40,40,22],[300,60,30,20],[150,230,36,24],[320,240,30,18],[60,140,34,26]];
+ const areaLbl=Object.entries(AREAS).map(([n,[x,y]])=>`<text x="${x}" y="${y+24}" text-anchor="middle" style="font-size:7px;font-weight:600;fill:var(--lbl);opacity:.75">${n}</text>`).join('');
+ return `<rect width="400" height="300" fill="var(--land)"/>
+ ${parks.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="var(--park)"/>`).join('')}
+ <ellipse cx="315" cy="200" rx="26" ry="11" fill="var(--water)" transform="rotate(-20 315 200)"/>
+ <ellipse cx="232" cy="116" rx="9" ry="6" fill="var(--water)"/>
+ <ellipse cx="282" cy="196" rx="8" ry="5" fill="var(--water)"/>
+ <ellipse cx="92" cy="200" rx="14" ry="8" fill="var(--water)"/>
+ <g fill="none" stroke="var(--road)" stroke-width="3" stroke-linecap="round">
+  <path d="M0 150 Q100 140 200 120 T400 90"/><path d="M200 0 Q210 100 220 160 T260 300"/>
+  <path d="M0 240 Q120 200 200 205 T400 230"/><path d="M60 0 Q90 120 120 300"/><path d="M330 0 Q320 120 350 300"/>
+  <path d="M0 70 Q150 80 260 60 T400 40"/><path d="M150 300 Q190 240 230 200 T330 120"/></g>
+ <path d="M200 40 C300 40 340 110 330 175 C320 250 250 270 190 262 C110 252 80 200 90 140 C100 80 140 40 200 40Z" fill="none" stroke="var(--ring)" stroke-width="4"/>
+ ${areaLbl}
+ <g transform="translate(${ME.x},${ME.y})"><circle r="9" fill="#2c6db3" class="you"/><circle r="5" fill="#2c6db3" stroke="#fff" stroke-width="2"/></g>`;
+}
+function pinFor(j,isNew){
+ const cls=['pin',j.mine?'mine':'',j.st==='accepted'&&!j.mine?'acc':'',S.sel===j.id?'sel':'',isNew?'drop':''].join(' ');
+ return `<g transform="translate(${j.x},${j.y})"><g class="${cls}" data-id="${j.id}" role="button" tabindex="0" aria-label="${esc(j.t)}, ${rs(j.pay)}, ${dkm(j)}">
+  <path class="bd" d="M0 0C-3-5-10-9-10-17A10 10 0 1 1 10-17C10-9 3-5 0 0Z"/>
+  <use href="#minibee" transform="translate(0,-17)"/>
+  <text y="-31" text-anchor="middle">${j.mine?'Your task':dkm(j)}</text></g></g>`;
+}
+let newId=null;
+function renderMap(){
+ const vis=S.jobs.filter(j=>j.st!=='done'&&j.st!=='paid');
+ $('map').innerHTML=baseMap()+vis.map(j=>pinFor(j,j.id===newId)).join('');
+ newId=null;
+ const open=S.jobs.filter(j=>j.st==='open'&&!j.mine).length;
+ $('mapInfo').textContent=`${S.worker?'Worker Mode on':'Bengaluru'} · ${open} open task${open===1?'':'s'} near ${ME.area}`;
+}
+$('map').addEventListener('click',e=>{const p=e.target.closest('.pin');if(p)selectJob(+p.dataset.id)});
+$('map').addEventListener('keydown',e=>{const p=e.target.closest('.pin');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectJob(+p.dataset.id)}});
+
+function selectJob(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;S.sel=id;S.tab=j.mine?'post':'browse';render();
+ const el=document.querySelector('.sheet');if(el&&innerWidth<860)el.scrollIntoView({behavior:'smooth',block:'nearest'})}
+
+/* ---------- panels ---------- */
+function postView(){
+ const mine=S.jobs.filter(j=>j.mine).sort((a,b)=>b.id-a.id);
+ return `<h2>Post new neighbourhood task</h2>
+ <p class="mut" style="margin:6px 0 0">Neighbours within a few km will see it on the map right away.</p>
+ <form id="postForm" autocomplete="off">
+  <label class="f" for="pTitle">Title</label>
+  <input class="i" id="pTitle" required maxlength="60" placeholder="e.g. Home & Balcony Cleaning – 2 hours" value="Home & Balcony Cleaning – 2 Hours">
+  <div class="row2">
+   <div><label class="f" for="pCat">Category</label><select class="i" id="pCat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+   <div><label class="f" for="pPay">Proposed payout (₹)</label><input class="i" id="pPay" type="number" min="50" step="50" required value="500" inputmode="numeric"></div>
+  </div>
+  <div class="row2">
+   <div><label class="f" for="pArea">Location</label><select class="i" id="pArea">${Object.keys(AREAS).map(a=>`<option${a===ME.area?' selected':''}>${a}</option>`).join('')}</select></div>
+   <div><label class="f" for="pWhen">Schedule</label><select class="i" id="pWhen"><option>ASAP / Today</option><option>Tomorrow</option><option>This weekend</option><option>Pick a date later</option></select></div>
+  </div>
+  <label class="f" for="pDesc">Details (optional)</label>
+  <textarea class="i" id="pDesc" maxlength="200" placeholder="Anything the helper should know"></textarea>
+  <div style="margin-top:16px"><button class="btn" type="submit">Post task now</button></div>
+ </form>
+ <h3 style="margin-top:26px">Your tasks</h3>
+ <div class="list">${mine.length?mine.map(myCard).join(''):'<div class="empty">Tasks you post show up here, with who accepted them.</div>'}</div>`;
+}
+function myCard(j){
+ const st={open:['open','Waiting for a neighbour'],accepted:['acc',`Accepted by ${esc(j.worker)}`],paid:['done','Completed & paid']}[j.st]||['open',j.st];
+ return `<div class="sheet" style="margin-top:0${S.sel===j.id?';border-color:var(--honeyd)':''}">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${esc(j.t)}</h3><span class="pay">${rs(j.pay)}</span></div>
+  <p class="mut" style="margin:4px 0 10px">${esc(j.area)} · ${esc(j.when)}</p>
+  <span class="status ${st[0]}">${st[1]}</span>
+  ${j.st==='accepted'?`<div style="margin-top:12px"><button class="btn dark" data-act="release" data-id="${j.id}">Work done — release ${rs(j.pay)}</button></div>`:''}
+  ${j.st==='open'?`<div style="margin-top:12px"><button class="btn ghost" data-act="cancel" data-id="${j.id}">Cancel task</button></div>`:''}
+ </div>`;
+}
+function browseView(){
+ const q=S.q.trim().toLowerCase();
+ const jobs=S.jobs.filter(j=>!j.mine&&(j.st==='open'||(j.st==='accepted'&&j.worker==='You')))
+  .filter(j=>S.cat==='all'||j.cat===S.cat)
+  .filter(j=>!q||(j.t+' '+j.desc+' '+j.area).toLowerCase().includes(q))
+  .sort((a,b)=>dist(a)-dist(b));
+ const sel=S.jobs.find(j=>j.id===S.sel&&!j.mine);
+ const active=S.jobs.find(j=>j.st==='accepted'&&j.worker==='You');
+ return `<div class="toggle"><div><b>Worker Mode</b><div class="mut">${S.worker?'You can accept tasks nearby':'Turn on to accept tasks'}</div></div>
+   <button class="sw" id="workerSw" role="switch" aria-checked="${S.worker}" aria-label="Worker Mode"></button></div>
+  ${active&&active.id!==S.sel?`<button class="job" data-sel="${active.id}" style="border-color:#2c6db3"><span class="ic">${icon(active.cat)}</span><span><span class="t">In progress: ${esc(active.t)}</span><br><span class="m">Tap to mark it complete</span></span><span class="pay">${rs(active.pay)}</span></button>`:''}
+  ${sel?detail(sel):''}
+  <div class="search" style="margin-top:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+   <input id="q" type="search" placeholder="What do you need?" aria-label="Search tasks" value="${esc(S.q)}"></div>
+  <div class="cats" role="group" aria-label="Filter by category"><button aria-pressed="${S.cat==='all'}" data-cat="all">All</button>${Object.entries(CATS).map(([k,v])=>`<button aria-pressed="${S.cat===k}" data-cat="${k}">${v}</button>`).join('')}</div>
+  <div class="list">${jobs.length?jobs.map(j=>`<button class="job${S.sel===j.id?' sel':''}" data-sel="${j.id}"><span class="ic">${icon(j.cat)}</span><span><span class="t">${esc(j.t)}</span><br><span class="m">${dkm(j)} away · ${esc(j.dur)} · ${esc(j.area)}</span></span><span class="pay">${rs(j.pay)}</span></button>`).join(''):'<div class="empty">No tasks match. Try another category or clear the search.</div>'}</div>`;
+}
+function detail(j){
+ const mineAcc=j.st==='accepted'&&j.worker==='You';
+ return `<div class="sheet">
+  <div style="display:flex;justify-content:space-between;gap:10px"><h2>${esc(j.t)}</h2><button class="btn ghost" style="width:44px;padding:0;flex:none" data-act="close" aria-label="Close">×</button></div>
+  <p style="margin:6px 0 0;font-weight:700">${rs(j.pay)} · ${dkm(j)} away · ${esc(j.dur)}</p>
+  <dl class="kv"><dt>Proposed payout</dt><dd>${rs(j.pay)}</dd><dt>Task</dt><dd>${esc(j.desc)}</dd><dt>Location</dt><dd>${esc(j.area)}, Bengaluru</dd><dt>Schedule</dt><dd>${esc(j.when)}</dd><dt>Posted by</dt><dd>${esc(j.by)}</dd></dl>
+  ${mineAcc?`<span class="status acc">You accepted this task</span><div style="margin-top:12px"><button class="btn dark" data-act="complete" data-id="${j.id}">Mark job completed</button></div>`
+   :`<button class="btn" data-act="accept" data-id="${j.id}" ${S.worker?'':'disabled'}>Accept job</button>${S.worker?'':'<p class="mut" style="margin:8px 0 0">Turn on Worker Mode to accept.</p>'}`}
+ </div>`;
+}
+function walletView(){
+ const earned=S.tx.filter(t=>t.a>0).reduce((s,t)=>s+t.a,0);
+ return `<p class="mut" style="margin:0">Available balance</p>
+ <div class="big">${rs(S.wallet)}</div>
+ <p class="mut" style="margin:4px 0 16px">Total earned ${rs(earned)} · ${S.tx.filter(t=>t.a>0).length} payments in</p>
+ <div class="row2"><button class="btn" data-act="withdraw">Withdraw to bank</button><button class="btn ghost" data-act="reset">Reset demo</button></div>
+ <h3 style="margin-top:24px">Transactions</h3>
+ <div>${S.tx.map(t=>`<div class="tx"><span>${esc(t.d)}</span><span class="a ${t.a>0?'p':''}">${t.a>0?'+':'−'}${rs(Math.abs(t.a))}</span><span class="mut">${esc(t.ts)}</span></div>`).join('')}</div>
+ <p class="note">Sample data. In the full app, payouts go through a payment gateway such as Razorpay or UPI.</p>`;
+}
+
+function render(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+ $('body').innerHTML=S.tab==='post'?postView():S.tab==='browse'?browseView():walletView();
+ $('walletAmt').textContent=rs(S.wallet);
+ renderMap();save();
+}
+
+/* ---------- actions ---------- */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.tab;render()}});
+$('walletChip').addEventListener('click',()=>{S.tab='wallet';render();$('t-wallet').scrollIntoView({block:'nearest'})});
+$('body').addEventListener('submit',e=>{
+ e.preventDefault();
+ const area=$('pArea').value,[ax,ay]=AREAS[area];
+ const j={id:Date.now(),t:$('pTitle').value.trim()||'Neighbourhood task',cat:$('pCat').value,pay:Math.max(50,+$('pPay').value||0),dur:'—',area,
+  x:ax+(Math.random()*16-8),y:ay+(Math.random()*12-8),desc:$('pDesc').value.trim()||'See title',by:'You',when:$('pWhen').value,st:'open',mine:true};
+ S.jobs.push(j);newId=j.id;S.sel=j.id;render();toast('Task posted. Neighbours nearby can see it now.');
+ setTimeout(()=>{const k=S.jobs.find(x=>x.id===j.id);if(k&&k.st==='open'){k.st='accepted';k.worker=NAMES[Math.floor(Math.random()*NAMES.length)];render();toast(`${k.worker} accepted “${k.t}”`)}},4500);
+});
+$('body').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('q');q.focus();q.setSelectionRange(pos,pos)}});
+$('body').addEventListener('click',e=>{
+ const sw=e.target.closest('#workerSw');if(sw){S.worker=!S.worker;render();toast(S.worker?'Worker Mode on':'Worker Mode off');return}
+ const c=e.target.closest('[data-cat]');if(c){S.cat=c.dataset.cat;render();return}
+ const s=e.target.closest('[data-sel]');if(s){selectJob(+s.dataset.sel);return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const j=S.jobs.find(x=>x.id===+a.dataset.id);
+ switch(a.dataset.act){
+  case 'close':S.sel=null;render();break;
+  case 'accept':j.st='accepted';j.worker='You';render();toast(`Accepted. ${j.by} has been notified.`);break;
+  case 'complete':j.st='done';S.wallet+=j.pay;S.tx.unshift({d:`${j.t} · ${j.area}`,a:j.pay,ts:today()});S.sel=null;render();doneModal(j);break;
+  case 'release':
+   if(S.wallet<j.pay){toast('Not enough balance in your wallet');break}
+   j.st='paid';S.wallet-=j.pay;S.tx.unshift({d:`Paid ${j.worker} · ${j.t}`,a:-j.pay,ts:today()});render();toast(`${rs(j.pay)} released to ${j.worker}`);break;
+  case 'cancel':S.jobs=S.jobs.filter(x=>x.id!==j.id);S.sel=null;render();toast('Task cancelled');break;
+  case 'withdraw':toast('Withdrawals connect to your bank in the full app');break;
+  case 'reset':S=SEED();render();toast('Demo reset');break;
+ }
+});
+
+/* ---------- completion modal ---------- */
+function doneModal(j){
+ $('mbox').innerHTML=`<button class="x" data-m="close" aria-label="Close">×</button>
+ <div class="check"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+ <h2 id="mTitle">Job completed!</h2>
+ <p class="mut" style="margin:10px 0 0">You earned</p><div class="big">${rs(j.pay)}</div>
+ <dl class="kv" style="text-align:left"><dt>Task</dt><dd>${esc(j.t)} – ${esc(j.area)}</dd><dt>Total in wallet</dt><dd>${rs(S.wallet)}</dd><dt>Posted by</dt><dd>${esc(j.by)}</dd></dl>
+ <p class="mut" style="margin:0">Rate ${esc(j.by)}</p>
+ <div class="stars" role="group" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button data-star="${n}" aria-label="${n} star${n>1?'s':''}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg></button>`).join('')}</div>
+ <button class="btn" data-m="close">Find another task</button>`;
+ $('modal').classList.add('on');$('mbox').querySelector('.btn').focus();
+}
+$('modal').addEventListener('click',e=>{
+ const st=e.target.closest('[data-star]');
+ if(st){const n=+st.dataset.star;document.querySelectorAll('.stars button').forEach(b=>b.classList.toggle('on',+b.dataset.star<=n));return}
+ if(e.target.id==='modal'||e.target.closest('[data-m=close]')){$('modal').classList.remove('on');S.tab='browse';render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('on')});
+
+/* ---------- install (PWA) ---------- */
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});
+$('installBtn').addEventListener('click',async()=>{
+ if(deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;$('installBtn').hidden=true;if(r.outcome==='accepted')toast('NeighborBee installed')}
+ else toast('On iPhone: tap Share, then “Add to Home Screen”');
+});
+window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone){$('installBtn').hidden=false;$('iosHint').hidden=false}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+
+render();
+}
+</script>
+</body>
+</html>
