@@ -373,7 +373,34 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
 .beeform .btn{width:auto;min-height:48px;padding:0 18px}
 .beenote{font-size:11.5px;color:var(--mut);padding:0 12px 8px;background:var(--card)}
 .beetop{display:none}
-@media(max-width:860px){.beefab{display:none!important}.beetop{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--dark);border:2px solid var(--card);font-size:19px;padding:0;flex:none;box-shadow:0 2px 6px #0002}.beechat{inset:0;width:auto;height:auto;border-radius:0;border:0;z-index:2500}}
+.s-in_progress{background:#e3f0ff;color:#174f8f;border-color:#b9d5f5}
+.s-waiting{background:#efe8ff;color:#5b3aa6;border-color:#d6c8f7}
+.s-resolved{background:#dcf5e6;color:#14663a;border-color:#a8e0bf}
+.pri{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.p-urgent{background:#c2410c;color:#fff;border-color:#c2410c}.p-high{background:#fde8df;color:#9a3412;border-color:#f6c3ad}
+.p-normal{background:var(--soft);color:var(--mut)}.p-low{background:transparent;color:var(--mut)}
+.tkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.tkbar .seg{display:flex;flex-wrap:wrap;gap:6px}
+.tkbar .seg button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-weight:700;font-size:13px}
+.tkbar .seg button[aria-pressed=true]{background:var(--dark);color:var(--honey2);border-color:var(--dark)}
+.tkbar select,.tkbar input{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);min-height:40px}
+.tkbar input{flex:1;min-width:180px}
+tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
+.tkr .od{color:var(--bad);font-weight:800}
+.tkgrid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:start}
+.tkgrid select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:var(--card);min-height:44px}
+.thr{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.tm{padding:9px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;align-self:flex-start}
+.tm.me{align-self:flex-end;background:light-dark(#eef5ff,#16243a);border-color:light-dark(#cfe0f7,#24406a)}
+.tm.note{align-self:flex-end;background:light-dark(#fff8db,#2a2410);border:1px dashed var(--honeyd)}
+.tm.res{background:var(--okbg);border-color:#a8e0bf}
+.tm.res.me{align-self:flex-end}
+.tm.ev{align-self:center;background:none;border:0;color:var(--mut);font-size:12px;padding:0;text-align:center}
+.tm small{display:block;color:var(--mut);font-size:11.5px;margin-top:3px}
+.tkrow{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:0}
+.tkrow>span:first-child{display:flex;flex-direction:column}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin-top:8px}.kv span{color:var(--mut)}
+@media(max-width:860px){.tkgrid{grid-template-columns:1fr}.beefab{display:none!important}.beetop{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--dark);border:2px solid var(--card);font-size:19px;padding:0;flex:none;box-shadow:0 2px 6px #0002}.beechat{inset:0;width:auto;height:auto;border-radius:0;border:0;z-index:2500}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script src="config.js"></script>
@@ -497,6 +524,7 @@ const upiLink=(upi,name,amt,note)=>`upi://pay?pa=${upi}&pn=${encodeURIComponent(
 const DEFAULT_POS={lat:12.9716,lng:77.5946};
 function km(a,b){const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dg=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 const ago=t=>{if(!t)return '';const s=(Date.now()-new Date(t))/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' d ago'};
+const UTK={open:'Received',in_progress:'Being worked on',waiting:'Waiting for your reply',resolved:'Resolved',closed:'Closed'};
 const dt=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
 const JOB_ST={open:'Open',selected:'Worker selected',booked:'Booked',done:'Completion submitted',completed:'Completed',cancelled:'Cancelled'};
 const APP_ST={pending:'Applied',selected:'Selected',rejected:'Not selected',withdrawn:'Withdrawn'};
@@ -634,13 +662,14 @@ async function loadAll(){
  if(!S.user||S.user.id!==uid)return;
  const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);return}
  const [jr,pr,ar,br,lr,rr,st,mc,cr,cat,set,ky,ds,sp,me]=r.map(x=>x.data);
+ let tmsgs=[];if(sp.length){const x=await sb.from('support_messages').select('id,ticket_id,kind,from_staff,body,created_at').in('ticket_id',sp.map(t=>t.id)).order('id');if(!x.error)tmsgs=x.data.filter(m=>m.kind==='reply'||m.kind==='resolution')}
  // also jobs I applied to that are no longer open (to show outcome)
  const have=new Set(jr.map(j=>j.id)),extra=ar.filter(a=>!have.has(a.job_id)).map(a=>a.job_id);
  let jobs=jr;if(extra.length){const x=await sb.from('jobs').select('*').in('id',[...new Set(extra)]);if(!x.error)jobs=jobs.concat(x.data)}
  for(const j of jobs){const prev=S.prevStatus[j.id];if(prev&&prev!==j.status)notify(j,prev);S.prevStatus[j.id]=j.status}
  Object.assign(S,{jobs,exact:Object.fromEntries(pr.map(x=>[x.job_id,x])),apps:ar,bookings:Object.fromEntries(br.map(b=>[b.job_id,b])),ledger:lr,
   rated:new Set(rr.map(x=>x.job_id)),stats:(st||[])[0]||null,mine:mc||{},counts:Object.fromEntries((cr||[]).map(x=>[x.job_id,x.applicants])),
-  cats:cat,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),kyc:ky,disputes:ds,support:sp,profile:me||S.profile});
+  cats:cat,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),kyc:ky,disputes:ds,support:sp,tmsgs,profile:me||S.profile});
  $('adminBtn').hidden=!isAdmin();
  const ids=new Set();jobs.forEach(j=>{ids.add(j.poster_id);if(j.worker_id)ids.add(j.worker_id)});ar.forEach(a=>ids.add(a.worker_id));
  const need=[...ids].filter(id=>id&&!S.people[id]);
@@ -995,7 +1024,10 @@ function meView(){
  <div class="sheet" id="sec-help"><b>Help &amp; support</b>
   <button class="btn" type="button" data-bee style="margin-top:10px">🐝 Chat with Bee — instant answers</button><p class="mut sm" style="margin:8px 0 0">Or write to our team:</p>
   <form id="supportForm"><label class="f" for="spSubj">Subject</label><input class="i" id="spSubj" required minlength="3" maxlength="120"><label class="f" for="spMsg">Message</label><textarea class="i" id="spMsg" required minlength="5" maxlength="2000"></textarea><div class="btns"><button class="btn ghost" type="submit">Send to support</button></div></form>
-  ${S.support.map(r=>`<div class="contact" style="display:block"><b>${esc(r.subject)}</b> ${st({open:'Open',answered:'Answered',closed:'Closed'},r.status)}<div class="sm">${esc(r.message)}</div>${r.admin_reply?`<div class="sm" style="margin-top:4px"><b>Support:</b> ${esc(r.admin_reply)}</div>`:''}</div>`).join('')}</div>
+  ${S.support.length?`<h3 style="margin:18px 0 4px">Your tickets${S.support.some(r=>r.status==='waiting')?` <span class="status s-waiting">${S.support.filter(r=>r.status==='waiting').length} waiting for your reply</span>`:''}</h3>`:''}
+  ${S.support.map(r=>{const op=S.tkOpen===r.id,ms=(S.tmsgs||[]).filter(m=>m.ticket_id===r.id);return `<div class="contact" style="display:block"><button type="button" class="tkrow" data-act="tkuser" data-id="${r.id}" aria-expanded="${op}"><span><b>#${r.id} · ${esc(r.subject)}</b><span class="mut sm">Updated ${dt(r.updated_at)}</span></span>${st(UTK,r.status)}</button>
+  ${op?`<div class="thr"><div class="tm me">${esc(r.message)}<small>You · ${dt(r.created_at)}</small></div>${ms.map(m=>`<div class="tm ${m.from_staff?'':'me'} ${m.kind==='resolution'?'res':''}">${m.kind==='resolution'?'<b>✅ Resolved</b>\n':''}${esc(m.body)}<small>${m.from_staff?'NeighborBee support':'You'} · ${dt(m.created_at)}</small></div>`).join('')}</div>
+  ${r.status==='closed'?'<p class="mut sm">This ticket is closed. Send a new message above if you still need help.</p>':`<form class="tkuf" data-tk="${r.id}"><label class="f" for="tku-${r.id}">${r.status==='resolved'?'Still not fixed? Reply to reopen':'Reply to support'}</label><textarea class="i" id="tku-${r.id}" maxlength="2000" required></textarea><div class="btns"><button class="btn ghost sm" type="submit">${r.status==='resolved'?'Reopen ticket':'Send reply'}</button></div></form>`}`:''}</div>`}).join('')}</div>
  <div class="btns"><button class="btn ghost" data-act="signout">Sign out</button></div>`;
 }
 
@@ -1036,6 +1068,7 @@ document.addEventListener('click',async e=>{
   case 'edit':S.editing=id;renderPanel();return;
   case 'canceledit':S.editing=null;renderPanel();return;
   case 'signout':sb.auth.signOut();return;
+  case 'tkuser':S.tkOpen=S.tkOpen===id?null:id;renderAll();return;
   case 'usegps':if(!locate.done){locate(true);toast('Getting your location…');return}S.pick={...S.pos};drawPick();map.setView([S.pos.lat,S.pos.lng],16);renderAll();return;
   case 'showmap':{const j=S.jobs.find(x=>x.id===id);if(j){map.setView([P(j).lat,P(j).lng],17);if(innerWidth<860)$('map').scrollIntoView({behavior:'smooth'})}return}
   case 'pick':S.selecting=a.dataset.uid;renderPanel();return;
@@ -1102,6 +1135,7 @@ $('body').addEventListener('submit',async e=>{
   const p=await sb.from('profiles').update({full_name,area,skills,bio}).eq('id',S.user.id);if(p.error){err.textContent=p.error.message;return}
   const c=await sb.from('contacts').update({...(phone?{phone}:{}),upi}).eq('user_id',S.user.id);if(c.error){err.textContent=phone?'Enter a valid mobile number.':c.error.message;return}
   toast('Profile saved');await loadAll();return}
+ if(f.classList.contains('tkuf')){const tid=+f.dataset.tk;const {error}=await sb.rpc('user_ticket_reply',{p_id:tid,p_body:$('tku-'+tid).value.trim()});if(error){toast(error.message);return}toast('Sent to support');S.tkOpen=tid;await loadAll();return}
  if(f.id==='supportForm'){const {error}=await sb.from('support_requests').insert({user_id:S.user.id,subject:$('spSubj').value.trim(),message:$('spMsg').value.trim()});if(error){toast(error.message);return}toast('Sent. Support will reply here.');await loadAll();return}
 });
 
@@ -1145,7 +1179,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-bee]'))beeOpen(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('beeChat').hidden)beeClose()});
 
 /* ================= ADMIN CONSOLE ================= */
-const ATABS=[['overview','Overview'],['users','Users'],['kyc','KYC review'],['tasks','Tasks'],['ledger','Commission & ledger'],['disputes','Disputes'],['support','Support desk'],['assistant','AI assistant'],['settings','Settings'],['access','Access & security']];
+const ATABS=[['overview','Overview'],['users','Users'],['kyc','KYC review'],['tasks','Tasks'],['ledger','Commission & ledger'],['disputes','Disputes'],['support','Tickets'],['assistant','AI assistant'],['settings','Settings'],['access','Access & security']];
 async function loadAdmin(){
  if(!isAdmin()){setView('app');return}const A=S.admin;
  const r=await Promise.all([sb.rpc('admin_list_admins'),sb.from('admin_audit').select('*').order('created_at',{ascending:false}).limit(60),sb.rpc('admin_list_users'),sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(1000),sb.from('job_applications').select('id,job_id,worker_id,status'),
@@ -1156,6 +1190,68 @@ async function loadAdmin(){
  const [adm,aud,u,j,ap,l,k,d,sp,c,set,bk,kb,am]=r.map(x=>x.data);
  A.admins=adm;A.audit=aud;A.users=u;A.data={jobs:j,apps:ap,ledger:l,kyc:k,disputes:d,support:sp,cats:c,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),bookings:Object.fromEntries(bk.map(b=>[b.job_id,b])),kb,amsg:am};
  u.forEach(x=>S.people[x.id]=Object.assign(S.people[x.id]||{},x));renderAdmin();
+}
+const TK_ST={open:'Open',in_progress:'In progress',waiting:'Waiting on user',resolved:'Resolved',closed:'Closed'};
+const TK_PR={urgent:'Urgent',high:'High',normal:'Normal',low:'Low'},TK_PRN={urgent:0,high:1,normal:2,low:3};
+const TK_CAT={payment:'Payment',task:'Task',worker:'Worker',account:'Account',kyc:'KYC',safety:'Safety',bug:'Bug',other:'Other'};
+const ago=t=>{const m=Math.max(0,(Date.now()-new Date(t))/6e4);return m<60?Math.round(m)+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
+const dur=(a,b)=>{const m=Math.max(0,(new Date(b)-new Date(a))/6e4);return m<60?Math.round(m)+' min':m<2880?(m/60).toFixed(1)+' h':Math.round(m/1440)+' days'};
+const pri=p=>`<span class="pri p-${esc(p)}">${esc(TK_PR[p]||p)}</span>`;
+const tkOverdue=t=>['open','in_progress'].includes(t.status)&&!t.first_response_at&&(Date.now()-new Date(t.created_at))>(t.priority==='urgent'?2:t.priority==='high'?8:24)*36e5;
+const opts=(m,v)=>Object.entries(m).map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
+function tkPortal(A,D){
+ const F=A.tk||(A.tk={f:'active',pr:'',as:'',cat:'',q:'',open:null});const T=D.support||[];
+ if(F.open&&T.some(t=>t.id===F.open))return tkDetail(A,D,T.find(t=>t.id===F.open));
+ const act=t=>['open','in_progress'].includes(t.status),admins=A.admins||[];
+ const fr=T.filter(t=>t.first_response_at),avg=fr.length?fr.reduce((s,t)=>s+(new Date(t.first_response_at)-new Date(t.created_at)),0)/fr.length/36e5:null;
+ const groups={active:['Active',act],waiting:['Waiting on user',t=>t.status==='waiting'],resolved:['Resolved',t=>t.status==='resolved'],closed:['Closed',t=>t.status==='closed'],all:['All',()=>true]};
+ const q=(F.q||'').toLowerCase();
+ let list=T.filter(groups[F.f][1]).filter(t=>(!F.pr||t.priority===F.pr)&&(!F.cat||t.category===F.cat)&&(!F.as||(F.as==='none'?!t.assigned_to:F.as==='me'?t.assigned_to===S.user.id:t.assigned_to===F.as)))
+  .filter(t=>!q||(`#${t.id} ${t.subject} ${t.message} ${(A.users.find(u=>u.id===t.user_id)||{}).full_name||''} ${(A.users.find(u=>u.id===t.user_id)||{}).email||''}`).toLowerCase().includes(q));
+ list.sort((a,b)=>F.f==='active'?(TK_PRN[a.priority]-TK_PRN[b.priority])||(new Date(a.created_at)-new Date(b.created_at)):new Date(b.updated_at)-new Date(a.updated_at));
+ return `<div class="kpis"><div><span class="mut sm">Active tickets</span><b>${T.filter(act).length}</b><span class="mut sm">${T.filter(t=>act(t)&&!t.assigned_to).length} unassigned</span></div>
+ <div><span class="mut sm">Urgent / high</span><b>${T.filter(t=>act(t)&&['urgent','high'].includes(t.priority)).length}</b><span class="mut sm">${T.filter(tkOverdue).length} overdue for first reply</span></div>
+ <div><span class="mut sm">Waiting on users</span><b>${T.filter(t=>t.status==='waiting').length}</b><span class="mut sm">${T.filter(t=>t.status==='resolved'&&Date.now()-new Date(t.resolved_at)<7*864e5).length} resolved this week</span></div>
+ <div><span class="mut sm">Avg. first response</span><b>${avg==null?'—':avg<1?Math.round(avg*60)+'m':avg.toFixed(1)+'h'}</b><span class="mut sm">across ${fr.length} tickets</span></div></div>
+ <div class="tkbar"><div class="seg">${Object.entries(groups).map(([k,[l,f]])=>`<button type="button" data-aact="tkf" data-v="${k}" aria-pressed="${F.f===k}">${l} (${T.filter(f).length})</button>`).join('')}</div></div>
+ <div class="tkbar"><input id="tkq" type="search" placeholder="Search # , subject, user, email" value="${esc(F.q||'')}" aria-label="Search tickets">
+  <select id="tkF-pr" aria-label="Priority"><option value="">Any priority</option>${opts(TK_PR,F.pr)}</select>
+  <select id="tkF-cat" aria-label="Category"><option value="">Any category</option>${opts(TK_CAT,F.cat)}</select>
+  <select id="tkF-as" aria-label="Assignee"><option value="">Anyone</option><option value="me" ${F.as==='me'?'selected':''}>Assigned to me</option><option value="none" ${F.as==='none'?'selected':''}>Unassigned</option>${admins.map(a=>`<option value="${a.id}" ${F.as===a.id?'selected':''}>${esc(a.full_name)}</option>`).join('')}</select></div>
+ ${list.length?`<div class="sheet" style="margin-top:0;padding:4px 8px"><div class="scroll"><table class="t stack"><thead><tr><th>#</th><th>Subject</th><th>Priority</th><th>Status</th><th>Category</th><th>Assignee</th><th>Age</th></tr></thead><tbody>
+ ${list.map(t=>`<tr class="tkr" data-aact="tkopen" data-id="${t.id}"><td data-l="#">#${t.id}</td><td data-l="Subject"><b>${esc(t.subject)}</b><div class="mut sm">${uname(t.user_id)}${t.source==='ai'?' · via Bee':''}</div></td><td data-l="Priority">${pri(t.priority)}</td><td data-l="Status">${st(TK_ST,t.status)}</td><td data-l="Category">${esc(TK_CAT[t.category]||t.category)}</td><td data-l="Assignee">${t.assigned_to?uname(t.assigned_to):'<span class="mut">—</span>'}</td><td data-l="Age">${ago(t.created_at)}${tkOverdue(t)?' <span class="od">overdue</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="empty">No tickets match.</div>'}`;
+}
+function tkDetail(A,D,t){
+ const u=A.users.find(x=>x.id===t.user_id)||{},others=D.support.filter(x=>x.user_id===t.user_id&&x.id!==t.id),admins=(A.admins||[]).filter(a=>!a.suspended);
+ return `<div class="btns" style="margin:0 0 10px"><button class="btn ghost sm" data-aact="tkback" style="width:auto">← All tickets</button></div>
+ <div class="sheet" style="margin-top:0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${pri(t.priority)} ${st(TK_ST,t.status)} <span class="mut sm">${esc(TK_CAT[t.category]||t.category)}${t.source==='ai'?' · raised by Bee 🐝':''}</span>${tkOverdue(t)?' <span class="status s-refund_due">Overdue for first reply</span>':''}</div>
+ <h2 style="margin:8px 0 0">#${t.id} · ${esc(t.subject)}</h2></div>
+ <div class="tkgrid"><div>
+  <div class="sheet"><b>Conversation</b><div class="thr" id="tkthread"><span class="mut sm">Loading…</span></div></div>
+  ${t.status==='closed'?'':`<div class="sheet"><label class="f" for="tkReply" style="margin-top:0">Reply</label><textarea class="i" id="tkReply" maxlength="2000" placeholder="Write to ${esc(u.full_name||'the user')}… or add an internal note only admins can see"></textarea>
+   <div class="btns"><button class="btn sm" data-aact="tkreply" data-id="${t.id}">Send reply to user</button><button class="btn ghost sm" data-aact="tknote" data-id="${t.id}">Add internal note</button></div></div>`}
+  ${['resolved','closed'].includes(t.status)?`<div class="sheet"><b>${t.status==='resolved'?'Resolved':'Closed'}</b>${t.resolution?`<p class="sm" style="margin:6px 0 0">${esc(t.resolution)}</p>`:''}<p class="mut sm" style="margin:6px 0 0">${t.resolved_by?'By '+uname(t.resolved_by)+' · ':''}${dt(t.resolved_at)}</p>
+   <div class="btns">${t.status==='resolved'?`<button class="btn ghost sm" data-aact="tkclose" data-id="${t.id}">Close ticket</button>`:''}<button class="btn ghost sm" data-aact="tkreopen" data-id="${t.id}">Reopen</button></div></div>`
+  :`<div class="sheet"><b>Resolve</b><p class="mut sm" style="margin:4px 0 0">Say what was done. It is sent to the user, and Bee learns it as the answer for similar complaints (personal details are removed).</p>
+   <textarea class="i" id="tkRes" maxlength="2000" placeholder="e.g. Refund of ₹300 marked due from the worker; you'll receive it within 3 days."></textarea><div class="btns"><button class="btn sm" data-aact="tkresolve" data-id="${t.id}">✅ Resolve ticket</button></div></div>`}
+ </div><div>
+  <div class="sheet"><b>Ticket</b>
+   <label class="f" for="tkSt">Status</label><select id="tkSt">${opts(TK_ST,t.status)}</select>
+   <label class="f" for="tkPr">Priority</label><select id="tkPr">${opts(TK_PR,t.priority)}</select>
+   <label class="f" for="tkCat">Category</label><select id="tkCat">${opts(TK_CAT,t.category)}</select>
+   <label class="f" for="tkAs">Assigned to</label><select id="tkAs"><option value="">Unassigned</option>${admins.map(a=>`<option value="${a.id}" ${a.id===t.assigned_to?'selected':''}>${esc(a.full_name)}${a.id===S.user.id?' (me)':''}</option>`).join('')}</select>
+   <div class="btns"><button class="btn sm" data-aact="tksave" data-id="${t.id}">Save</button>${t.assigned_to!==S.user.id?`<button class="btn ghost sm" data-aact="tkme" data-id="${t.id}">Assign to me</button>`:''}</div>
+   <div class="kv"><span>Created</span><b>${dt(t.created_at)}</b><span>First reply</span><b>${t.first_response_at?dur(t.created_at,t.first_response_at):'—'}</b><span>Updated</span><b>${dt(t.updated_at)}</b></div></div>
+  <div class="sheet"><b>Customer</b><div class="kv"><span>Name</span><b>${esc(u.full_name||'—')}</b><span>Email</span><b>${esc(u.email||'—')}</b><span>Phone</span><b>${esc(u.phone||'—')}</b><span>Area</span><b>${esc(u.area||'—')}</b><span>KYC</span><b>${esc(u.kyc_status||'—')}</b><span>Tasks</span><b>${u.jobs_posted||0} posted · ${u.jobs_done||0} done</b>${u.suspended?'<span>Account</span><b style="color:var(--bad)">Suspended</b>':''}</div>
+   ${others.length?`<p class="mut sm" style="margin:10px 0 4px">Other tickets</p>${others.map(o=>`<button class="linkbtn" style="margin:0;text-align:left" data-aact="tkopen" data-id="${o.id}">#${o.id} ${esc(o.subject)} · ${esc(TK_ST[o.status]||o.status)}</button>`).join('')}`:''}</div>
+ </div></div>`;
+}
+async function loadTkThread(id){
+ const el=$('tkthread');if(!el)return;const t=S.admin.data.support.find(x=>x.id===id);
+ const {data,error}=await sb.from('support_messages').select('*').eq('ticket_id',id).order('id');
+ if(!$('tkthread'))return;if(error){$('tkthread').innerHTML=`<span class="mut sm">${esc(error.message)}</span>`;return}
+ $('tkthread').innerHTML=`<div class="tm">${esc(t.message)}<small>${uname(t.user_id)} · ${dt(t.created_at)}</small></div>`+data.map(m=>m.kind==='event'?`<div class="tm ev">${esc(m.body)} · ${m.author_id?uname(m.author_id):'system'} · ${dt(m.created_at)}</div>`
+  :`<div class="tm ${m.from_staff?'me':''} ${m.kind==='note'?'note':''} ${m.kind==='resolution'?'res':''}">${m.kind==='note'?'<b>🔒 Internal note</b>\n':m.kind==='resolution'?'<b>✅ Resolution</b>\n':''}${esc(m.body)}<small>${m.from_staff?(m.author_id?uname(m.author_id):'Support')+' (staff)':uname(m.author_id)} · ${dt(m.created_at)}</small></div>`).join('');
 }
 const uname=id=>esc((S.admin.users.find(u=>u.id===id)||{}).full_name||'—');
 function renderAdmin(){
@@ -1171,7 +1267,7 @@ function renderAdmin(){
   <div><span class="mut sm">In progress</span><b>${cnt(D.jobs,x=>['selected','booked','done'].includes(x.status))}</b><span class="mut sm">selected / booked / submitted</span></div>
   <div><span class="mut sm">Completed tasks</span><b>${cnt(D.jobs,x=>x.status==='completed')}</b><span class="mut sm">${rs(sum(D.ledger,x=>x.kind==='worker_payout'))} worker payouts</span></div>
   <div><span class="mut sm">Commission earned</span><b>${rs(sum(D.ledger,x=>x.kind==='platform_commission'&&x.status==='confirmed'))}</b><span class="mut sm">${rs(sum(D.ledger,x=>x.kind==='platform_commission'&&['due','paid'].includes(x.status)))} awaiting confirmation</span></div>
-  <div><span class="mut sm">Needs attention</span><b>${cnt(D.kyc,x=>x.status==='pending')+cnt(D.disputes,x=>['reported','under_review'].includes(x.stage))+cnt(D.support,x=>x.status==='open')}</b><span class="mut sm">KYC, disputes, support</span></div></div>
+  <div><span class="mut sm">Needs attention</span><b>${cnt(D.kyc,x=>x.status==='pending')+cnt(D.disputes,x=>['reported','under_review'].includes(x.stage))+cnt(D.support,x=>['open','in_progress'].includes(x.status))}</b><span class="mut sm">KYC, disputes, tickets</span></div></div>
   ${!D.settings.platform_upi?`<div class="banner">Set NeighborBee's UPI ID in Settings so posters can pay the 10% commission.</div>`:''}`;
  }
  if(T==='users'){const q=(A.uq||'').toLowerCase();const list=A.users.filter(u=>!q||(u.full_name+' '+(u.email||'')+' '+(u.phone||'')+' '+(u.area||'')).toLowerCase().includes(q));
@@ -1210,18 +1306,14 @@ function renderAdmin(){
   ${d.stage==='settled'?`<div class="row2" style="margin-top:8px"><select class="i" id="de-${d.id}"><option value="">No suspension</option><option value="${d.raised_by}">Suspend ${uname(d.raised_by)}</option><option value="${d.against_id}">Suspend ${uname(d.against_id)}</option></select><input class="i" id="den-${d.id}" placeholder="Enforcement note"></div><div class="btns"><button class="btn red sm" data-aact="denforce" data-id="${d.id}">Enforce</button><button class="btn ghost sm" data-aact="dclose" data-id="${d.id}">Close without enforcement</button></div>`:''}
   ${d.stage==='enforced'?`<div class="btns"><button class="btn ghost sm" data-aact="dclose" data-id="${d.id}">Close</button></div>`:''}</div>`}).join(''):'<div class="empty">No disputes.</div>';
  }
- if(T==='support'){
-  h+=`<p class="mut sm" style="margin:0 0 10px">🐝 Every reply you send here also teaches the AI assistant (personal details are removed). Tickets starting with 🤖 were raised by the assistant.</p>`;
-  h+=D.support.length?D.support.map(r=>`<div class="sheet"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(r.subject)}</b>${st({open:'Open',answered:'Answered',closed:'Closed'},r.status)}</div><div class="mut sm">${uname(r.user_id)} · ${dt(r.created_at)}</div><p class="sm" style="margin:6px 0 0">${esc(r.message)}</p>${r.admin_reply?`<p class="sm"><b>Reply:</b> ${esc(r.admin_reply)}</p>`:''}
-  ${r.status!=='closed'?`<textarea class="i" id="sr-${r.id}" placeholder="Reply to user" style="margin-top:6px">${esc(r.admin_reply)}</textarea><div class="btns"><button class="btn sm" data-aact="sreply" data-id="${r.id}">Send reply</button><button class="btn ghost sm" data-aact="sclose" data-id="${r.id}">Reply &amp; close</button></div>`:''}</div>`).join(''):'<div class="empty">No support requests.</div>';
- }
+ if(T==='support')h+=tkPortal(A,D);
  if(T==='assistant'){const K=D.kb||[],M=D.amsg||[],on=D.settings.assistant_enabled!=='false';
   const SRC={seed:['Starter','s-open'],support:['Learned from complaint','s-booked'],admin:['Added by admin','s-super']};
   const week=M.filter(m=>m.role==='user'&&Date.now()-new Date(m.created_at)<7*864e5).length;
   h+=`<div class="kpis"><div><span class="mut sm">Knowledge entries</span><b>${K.length}</b><span class="mut sm">${K.filter(k=>k.source==='support').length} learned from complaints · ${K.filter(k=>!k.enabled).length} off</span></div>
   <div><span class="mut sm">Questions this week</span><b>${week}</b><span class="mut sm">from users</span></div>
-  <div><span class="mut sm">Tickets raised by Bee</span><b>${M.filter(m=>m.ticket_id).length}</b><span class="mut sm">see Support desk (🤖)</span></div></div>
-  <div class="sheet" style="margin-top:0"><b>Bee — AI support assistant</b><p class="mut sm" style="margin:4px 0 0">Bee answers users with Azure OpenAI, using the knowledge below plus that user's own tasks, payments, disputes and tickets. When a person is needed (refunds, money disputes, safety, angry users) it opens a ticket in Support desk. It learns automatically: every complaint you reply to becomes a new entry, with phone numbers, emails and UPI IDs removed. Switch off any entry that is wrong.</p>
+  <div><span class="mut sm">Tickets raised by Bee</span><b>${M.filter(m=>m.ticket_id).length}</b><span class="mut sm">see Tickets (🤖)</span></div></div>
+  <div class="sheet" style="margin-top:0"><b>Bee — AI support assistant</b><p class="mut sm" style="margin:4px 0 0">Bee answers users with Azure OpenAI, using the knowledge below plus that user's own tasks, payments, disputes and tickets. When a person is needed (refunds, money disputes, safety, angry users) it opens a ticket in Tickets. It learns automatically: every ticket you resolve becomes a new entry (the resolution note is the answer), with phone numbers, emails and UPI IDs removed. Switch off any entry that is wrong.</p>
   <label class="switch"><input type="checkbox" id="beeOn" ${on?'checked':''}> Show the assistant to users</label><div class="btns"><button class="btn sm" data-aact="beeon">Save</button></div></div>
   <div class="sheet"><b>Teach Bee something new</b><label class="f" for="kbQ-new">Customer question or complaint</label><textarea class="i" id="kbQ-new" maxlength="600" placeholder="e.g. Worker asked for extra money after the job"></textarea><label class="f" for="kbA-new">The right answer</label><textarea class="i" id="kbA-new" maxlength="2000"></textarea><div class="btns"><button class="btn sm" data-aact="kbadd">Add to knowledge</button></div></div>
   <div class="sheet"><b>Knowledge (${K.length})</b>${K.map(k=>`<div class="contact" style="display:block;${k.enabled?'':'opacity:.65'}"><div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;align-items:center"><span>${st({[k.source]:SRC[k.source][0]},k.source).replace('s-'+k.source,SRC[k.source][1])}${k.enabled?'':' <span class="status s-void">Off</span>'}</span><span class="mut sm">used ${k.uses}× · ${dt(k.updated_at)}</span></div>
@@ -1251,6 +1343,7 @@ function renderAdmin(){
  }
  $('vAdmin').innerHTML=head+`<div class="adm"><nav class="adm-nav" aria-label="Admin sections">${nav}</nav><div class="adm-main">${h}</div></div>`;
  if(A.view)loadAdminView(A.view);
+ if(A.tab==='support'&&A.tk&&A.tk.open)loadTkThread(A.tk.open);
 }
 async function loadAdminView(id){
  const [m,e,p]=await Promise.all([sb.from('messages').select('*').eq('job_id',id).order('created_at'),sb.from('job_events').select('*').eq('job_id',id).order('created_at'),sb.rpc('get_job_contact',{p_job:id})]);
@@ -1261,7 +1354,8 @@ async function loadAdminView(id){
  <h3 style="margin-top:10px">Activity log</h3><ul class="tl">${(e.data||[]).map(x=>`<li><b>${esc(EVT[x.event]||x.event)}</b> <span class="mut">· ${dt(x.created_at)} · ${x.actor_id?uname(x.actor_id):'system'}</span></li>`).join('')}</ul>`;
 }
 async function acall(fn,args,ok){const {error}=await sb.rpc(fn,args);if(error){toast(superName(error.message));return false}if(ok)toast(ok);await loadAdmin();return true}
-$('vAdmin').addEventListener('input',e=>{if(e.target.id==='uq'){S.admin.uq=e.target.value;renderAdmin();const q=$('uq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+$('vAdmin').addEventListener('input',e=>{const id=e.target.id;if(id==='uq'||id==='tkq'){if(id==='uq')S.admin.uq=e.target.value;else S.admin.tk.q=e.target.value;renderAdmin();const q=$(id);q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+$('vAdmin').addEventListener('change',e=>{const id=e.target.id;if(id.startsWith('tkF-')){S.admin.tk[id.slice(4)]=e.target.value;renderAdmin()}});
 $('vAdmin').addEventListener('click',async e=>{
  if(!isAdmin()){setView('app');return}
  const t=e.target.closest('[data-atab]');if(t){S.admin.tab=t.dataset.atab;S.admin.view=null;renderAdmin();window.scrollTo(0,0);return}
@@ -1292,8 +1386,16 @@ $('vAdmin').addEventListener('click',async e=>{
   case 'dsettle':if(!v('dn-'+id)){toast('Add a resolution note');return}await acall('admin_dispute_settle',{p_id:id,p_decision:v('dd-'+id),p_note:v('dn-'+id)},'Dispute settled');return;
   case 'denforce':await acall('admin_dispute_enforce',{p_id:id,p_suspend_user:v('de-'+id)||null,p_note:v('den-'+id)},'Enforcement applied');return;
   case 'dclose':await acall('admin_dispute_close',{p_id:id},'Dispute closed');return;
-  case 'sreply':await acall('admin_reply_support',{p_id:id,p_reply:v('sr-'+id),p_close:false},'Reply sent');return;
-  case 'sclose':await acall('admin_reply_support',{p_id:id,p_reply:v('sr-'+id),p_close:true},'Replied and closed');return;
+  case 'tkf':S.admin.tk.f=a.dataset.v;renderAdmin();return;
+  case 'tkopen':S.admin.tk.open=id;renderAdmin();window.scrollTo(0,0);return;
+  case 'tkback':S.admin.tk.open=null;renderAdmin();return;
+  case 'tksave':await acall('admin_ticket_update',{p_id:id,p_status:$('tkSt').value,p_priority:$('tkPr').value,p_category:$('tkCat').value,p_assignee:$('tkAs').value},'Ticket updated');return;
+  case 'tkme':await acall('admin_ticket_update',{p_id:id,p_status:null,p_priority:null,p_category:null,p_assignee:S.user.id},'Assigned to you');return;
+  case 'tkreply':if(!v('tkReply')){toast('Write a reply first');return}await acall('admin_ticket_reply',{p_id:id,p_body:v('tkReply'),p_internal:false},'Reply sent — ticket is now waiting on the user');return;
+  case 'tknote':if(!v('tkReply')){toast('Write the note first');return}await acall('admin_ticket_reply',{p_id:id,p_body:v('tkReply'),p_internal:true},'Internal note added');return;
+  case 'tkresolve':if(v('tkRes').length<5){toast('Write what was done to resolve it');$('tkRes').focus();return}await acall('admin_ticket_resolve',{p_id:id,p_resolution:v('tkRes')},'Ticket resolved — the user is notified and Bee learned the answer');return;
+  case 'tkclose':await acall('admin_ticket_update',{p_id:id,p_status:'closed',p_priority:null,p_category:null,p_assignee:null},'Ticket closed');return;
+  case 'tkreopen':await acall('admin_ticket_update',{p_id:id,p_status:'open',p_priority:null,p_category:null,p_assignee:null},'Ticket reopened');return;
   case 'savesettings':{const upi=v('setUpi');if(upi&&!UPI_RE.test(upi)){toast('That UPI ID does not look right');return}if(await acall('admin_set_setting',{p_key:'platform_upi',p_value:upi},null))await acall('admin_set_setting',{p_key:'platform_name',p_value:v('setName')||'NeighborBee'},'Settings saved');S.settings.platform_upi=upi;return}
   case 'savecat':{const k=a.dataset.key;await acall('admin_upsert_category',{p_key:k,p_label:v('cl-'+k),p_active:$('ca-'+k).checked,p_sort:+v('cs-'+k)||0},'Category saved');return}
   case 'addcat':{const k=v('cl-new-key').toLowerCase();if(!/^[a-z_]{2,30}$/.test(k)||!v('cl-new')){toast('Key: 2–30 lowercase letters/underscores, and a label');return}await acall('admin_upsert_category',{p_key:k,p_label:v('cl-new'),p_active:$('ca-new').checked,p_sort:+v('cs-new')||50},'Category added');return}
