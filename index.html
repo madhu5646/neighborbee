@@ -353,6 +353,27 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
 #vAuth.adminmode .land>div:first-child{display:none}
 .adm-badge{display:inline-flex;align-items:center;gap:6px;background:var(--dark);color:var(--honey2);border-radius:99px;padding:5px 12px;font-weight:800;font-size:12.5px;margin-bottom:12px}
 .status.s-super{background:var(--dark);color:var(--honey2);border-color:var(--dark)}
+.beefab{position:fixed;right:22px;bottom:24px;z-index:1300;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;background:var(--dark);color:var(--honey2);font-weight:800;font-size:15px;padding:12px 20px 12px 14px;box-shadow:0 10px 28px #0005;min-height:52px}
+.beefab .e{font-size:22px;line-height:1}
+.beechat{position:fixed;right:22px;bottom:24px;z-index:1400;width:min(410px,calc(100vw - 24px));height:min(640px,calc(100dvh - 110px));background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 70px #0005;display:flex;flex-direction:column;overflow:hidden}
+.beehead{background:var(--hdr);padding:12px 12px 12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.beehead .e{font-size:28px}
+.beehead b{display:block;font-size:16px}
+.beehead .x{margin-left:auto;border:0;background:#00000012;border-radius:12px;width:40px;height:40px;font-size:22px;line-height:1;flex:none}
+.beelog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.bm{max-width:86%;padding:9px 13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.45;border:1px solid var(--line);background:var(--card);align-self:flex-start;border-radius:16px 16px 16px 4px}
+.bm.me{align-self:flex-end;background:var(--honey);border-color:var(--honey);color:#1a1710;border-radius:16px 16px 4px 16px}
+.bm.typing{color:var(--mut);font-style:italic}
+.bm .tk{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;background:var(--dark);color:var(--honey2);border-radius:99px;padding:2px 10px;font-style:normal}
+.beechips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px;background:var(--bg)}
+.beechips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700}
+.beeform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
+.beeform textarea{flex:1;resize:none;min-height:48px;max-height:120px;border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--soft)}
+.beeform textarea:focus{outline:none;border-color:var(--honeyd)}
+.beeform .btn{width:auto;min-height:48px;padding:0 18px}
+.beenote{font-size:11.5px;color:var(--mut);padding:0 12px 8px;background:var(--card)}
+.beetop{display:none}
+@media(max-width:860px){.beefab{display:none!important}.beetop{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--dark);border:2px solid var(--card);font-size:19px;padding:0;flex:none;box-shadow:0 2px 6px #0002}.beechat{inset:0;width:auto;height:auto;border-radius:0;border:0;z-index:2500}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script src="config.js"></script>
@@ -367,6 +388,7 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
   <button class="chip d" id="adminBtn" type="button" hidden>Admin</button>
   <button class="chip y" id="installBtn" type="button" hidden>Install app</button>
   <button class="chip hide-s" id="signOutBtn" type="button" hidden>Sign out</button>
+  <button class="beetop" id="beeTop" type="button" hidden aria-label="Help chat with Bee" title="Help">🐝</button>
   <button class="avatar" id="avatarBtn" type="button" hidden aria-label="Account"></button>
 </header>
 
@@ -450,6 +472,14 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
 
 <footer id="foot"><span>NeighborBee — hyperlocal task marketplace</span><span>Payments are made directly by UPI: 90% to the worker, 10% NeighborBee.</span></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="beefab" id="beeFab" type="button" hidden aria-haspopup="dialog"><span class="e" aria-hidden="true">🐝</span> Help</button>
+<div class="beechat" id="beeChat" role="dialog" aria-modal="false" aria-labelledby="beeTitle" hidden>
+  <div class="beehead"><span class="e" aria-hidden="true">🐝</span><div><b id="beeTitle">Bee · NeighborBee help</b><span class="mut sm">AI assistant · passes you to our team when needed</span></div><button class="x" id="beeClose" type="button" aria-label="Close help chat">×</button></div>
+  <div class="beelog" id="beeLog" aria-live="polite"></div>
+  <div class="beechips" id="beeChips"><button type="button" data-bq="I paid by UPI but the payment is not confirmed">Payment not confirmed</button><button type="button" data-bq="The worker did not show up for my task">Worker didn't show up</button><button type="button" data-bq="How do I get KYC verified?">Get verified</button><button type="button" data-bq="I want to talk to a person">Talk to a person</button></div>
+  <form class="beeform" id="beeForm"><textarea id="beeIn" rows="1" maxlength="1000" placeholder="Describe your problem…" aria-label="Your message"></textarea><button class="btn" id="beeSend" type="submit">Send</button></form>
+  <div class="beenote">Bee is an AI and can make mistakes. Never share OTPs, passwords or bank details.</div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -460,7 +490,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),4200)}
-const show=v=>['vSetup','vAuth','vProfile','vApp','vAdmin'].forEach(id=>$(id).hidden=id!==v);
+const show=v=>{['vSetup','vAuth','vProfile','vApp','vAdmin'].forEach(id=>$(id).hidden=id!==v);if(typeof beeSync==='function')beeSync()};
 const UPI_RE=/^[A-Za-z0-9._-]{2,200}@[A-Za-z0-9]{2,64}$/;
 const isMobile=/android|iphone|ipad|ipod/i.test(navigator.userAgent);
 const upiLink=(upi,name,amt,note)=>`upi://pay?pa=${upi}&pn=${encodeURIComponent((name||'NeighborBee').slice(0,40))}&am=${Number(amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent(('NeighborBee '+note).replace(/[^\w .,-]/g,'').slice(0,50))}`;
@@ -658,7 +688,7 @@ async function loadStats(ids){const need=[...new Set(ids)].filter(id=>id&&S.usta
 /* ---------- rendering: shell ---------- */
 const TABS={poster:[['home','Home','home'],['mytasks','Activity','list'],['post','Post task','plus'],['me','Account','user']],
  worker:[['find','Tasks','search'],['mywork','My jobs','bag'],['earn','Earnings','wallet'],['me','Account','user']]};
-function renderAll(){if(!S.user||!S.profile)return;
+function renderAll(){if(!S.user||!S.profile)return;beeSync();
  document.querySelectorAll('#roleSw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===S.role));
  const uid=S.user.id;
  const pAct=S.jobs.filter(j=>j.poster_id===uid&&((j.status==='open'&&S.counts[j.id])||j.status==='done')).length+S.ledger.filter(l=>l.payer_id===uid&&l.status==='due').length;
@@ -963,6 +993,7 @@ function meView(){
   <p class="err" id="editErr"></p><button class="btn ghost" type="submit">Save profile</button></form>
  <div class="sheet" id="sec-pay"><b>Transactions</b>${myL.length?myL.map(l=>{const j=S.jobs.find(x=>x.id===l.job_id);return `<div class="contact" style="display:block;cursor:pointer" data-open="${l.job_id}"><div style="display:flex;justify-content:space-between;gap:8px"><span>${l.payee_id===S.user.id?'Received for':l.kind==='platform_commission'?'Commission for':'Paid for'} “${esc(j?.title||'Task #'+l.job_id)}”</span><b>${rs(l.amount)}</b></div>${st(LED_ST,l.status)} <span class="mut sm">${dt(l.created_at)}</span></div>`}).join(''):'<p class="mut sm">No transactions yet.</p>'}</div>
  <div class="sheet" id="sec-help"><b>Help &amp; support</b>
+  <button class="btn" type="button" data-bee style="margin-top:10px">🐝 Chat with Bee — instant answers</button><p class="mut sm" style="margin:8px 0 0">Or write to our team:</p>
   <form id="supportForm"><label class="f" for="spSubj">Subject</label><input class="i" id="spSubj" required minlength="3" maxlength="120"><label class="f" for="spMsg">Message</label><textarea class="i" id="spMsg" required minlength="5" maxlength="2000"></textarea><div class="btns"><button class="btn ghost" type="submit">Send to support</button></div></form>
   ${S.support.map(r=>`<div class="contact" style="display:block"><b>${esc(r.subject)}</b> ${st({open:'Open',answered:'Answered',closed:'Closed'},r.status)}<div class="sm">${esc(r.message)}</div>${r.admin_reply?`<div class="sm" style="margin-top:4px"><b>Support:</b> ${esc(r.admin_reply)}</div>`:''}</div>`).join('')}</div>
  <div class="btns"><button class="btn ghost" data-act="signout">Sign out</button></div>`;
@@ -1074,16 +1105,56 @@ $('body').addEventListener('submit',async e=>{
  if(f.id==='supportForm'){const {error}=await sb.from('support_requests').insert({user_id:S.user.id,subject:$('spSubj').value.trim(),message:$('spMsg').value.trim()});if(error){toast(error.message);return}toast('Sent. Support will reply here.');await loadAll();return}
 });
 
+/* ================= BEE: AI SUPPORT ASSISTANT ================= */
+const BEE_HI="Hi! I'm Bee 🐝, NeighborBee's help assistant. Tell me what went wrong — a payment, a task, a worker or your account — and I'll help, or pass it to our support team.";
+let beeLoaded=false,beeBusy=false,beeUid=null;
+function beeSync(){
+ if((S.user&&S.user.id)!==beeUid){beeUid=S.user&&S.user.id;beeLoaded=false;$('beeLog').innerHTML='';$('beeChips').hidden=false}
+ const on=!!(S.user&&S.profile)&&!$('vApp').hidden&&(S.settings||{}).assistant_enabled!=='false';
+ if(!on)$('beeChat').hidden=true;$('beeFab').hidden=!on||!$('beeChat').hidden;$('beeTop').hidden=!on;
+}
+function beeMsg(role,text,ticket){const d=document.createElement('div');d.className='bm'+(role==='user'?' me':'');d.textContent=text;
+ if(ticket){const t=document.createElement('span');t.className='tk';t.textContent='Ticket #'+ticket;d.append(document.createElement('br'),t)}
+ $('beeLog').append(d);$('beeLog').scrollTop=$('beeLog').scrollHeight;return d}
+async function beeOpen(){
+ if(!S.user)return;$('beeChat').hidden=false;$('beeFab').hidden=true;
+ if(!beeLoaded){beeLoaded=true;$('beeLog').innerHTML='';
+  const {data}=await sb.from('assistant_messages').select('role,content,ticket_id').eq('user_id',S.user.id).order('id',{ascending:false}).limit(40);
+  beeMsg('assistant',BEE_HI);(data||[]).reverse().forEach(m=>beeMsg(m.role,m.content,m.ticket_id));if((data||[]).length)$('beeChips').hidden=true}
+ setTimeout(()=>$('beeIn').focus(),60);
+}
+function beeClose(){$('beeChat').hidden=true;beeSync()}
+async function beeSend(text){
+ text=(text||'').trim();if(!text||beeBusy)return;beeBusy=true;$('beeSend').disabled=true;$('beeIn').value='';$('beeChips').hidden=true;
+ beeMsg('user',text);const ty=beeMsg('assistant','Bee is typing…');ty.classList.add('typing');
+ try{
+  const {data,error}=await sb.functions.invoke('support-assistant',{body:{message:text}});
+  let err=data&&data.error;
+  if(error){err=error.message;try{const b=await error.context.json();if(b&&b.error)err=b.error}catch(e){}}
+  ty.remove();
+  if(err||!data||!data.reply)beeMsg('assistant','⚠️ '+(err||'No reply. Please try again, or use Account → Help & support.'));
+  else{beeMsg('assistant',data.reply,data.ticket);if(data.ticket)loadAll()}
+ }catch(e){ty.remove();beeMsg('assistant',"⚠️ I couldn't reach the assistant. Check your connection, or use Account → Help & support.")}
+ beeBusy=false;$('beeSend').disabled=false;$('beeIn').focus();
+}
+$('beeFab').onclick=beeOpen;$('beeTop').onclick=beeOpen;$('beeClose').onclick=beeClose;
+$('beeForm').addEventListener('submit',e=>{e.preventDefault();beeSend($('beeIn').value)});
+$('beeIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();beeSend($('beeIn').value)}});
+$('beeChips').addEventListener('click',e=>{const b=e.target.closest('[data-bq]');if(b)beeSend(b.dataset.bq)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-bee]'))beeOpen()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('beeChat').hidden)beeClose()});
+
 /* ================= ADMIN CONSOLE ================= */
-const ATABS=[['overview','Overview'],['users','Users'],['kyc','KYC review'],['tasks','Tasks'],['ledger','Commission & ledger'],['disputes','Disputes'],['support','Support desk'],['settings','Settings'],['access','Access & security']];
+const ATABS=[['overview','Overview'],['users','Users'],['kyc','KYC review'],['tasks','Tasks'],['ledger','Commission & ledger'],['disputes','Disputes'],['support','Support desk'],['assistant','AI assistant'],['settings','Settings'],['access','Access & security']];
 async function loadAdmin(){
  if(!isAdmin()){setView('app');return}const A=S.admin;
  const r=await Promise.all([sb.rpc('admin_list_admins'),sb.from('admin_audit').select('*').order('created_at',{ascending:false}).limit(60),sb.rpc('admin_list_users'),sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(1000),sb.from('job_applications').select('id,job_id,worker_id,status'),
   sb.from('ledger').select('*').order('created_at',{ascending:false}),sb.from('kyc_submissions').select('*').order('created_at',{ascending:false}),sb.from('disputes').select('*').order('created_at',{ascending:false}),
-  sb.from('support_requests').select('*').order('created_at',{ascending:false}),sb.from('categories').select('*').order('sort'),sb.from('app_settings').select('*'),sb.from('bookings').select('*')]);
+  sb.from('support_requests').select('*').order('created_at',{ascending:false}),sb.from('categories').select('*').order('sort'),sb.from('app_settings').select('*'),sb.from('bookings').select('*'),
+  sb.from('assistant_knowledge').select('id,question,answer,source,source_id,enabled,uses,updated_at').order('id',{ascending:false}),sb.from('assistant_messages').select('id,user_id,role,content,ticket_id,created_at').order('id',{ascending:false}).limit(100)]);
  const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);if(/Admins only/.test(bad.error.message)){S.profile.is_admin=false;$('adminBtn').hidden=true;setView('app')}return}
- const [adm,aud,u,j,ap,l,k,d,sp,c,set,bk]=r.map(x=>x.data);
- A.admins=adm;A.audit=aud;A.users=u;A.data={jobs:j,apps:ap,ledger:l,kyc:k,disputes:d,support:sp,cats:c,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),bookings:Object.fromEntries(bk.map(b=>[b.job_id,b]))};
+ const [adm,aud,u,j,ap,l,k,d,sp,c,set,bk,kb,am]=r.map(x=>x.data);
+ A.admins=adm;A.audit=aud;A.users=u;A.data={jobs:j,apps:ap,ledger:l,kyc:k,disputes:d,support:sp,cats:c,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),bookings:Object.fromEntries(bk.map(b=>[b.job_id,b])),kb,amsg:am};
  u.forEach(x=>S.people[x.id]=Object.assign(S.people[x.id]||{},x));renderAdmin();
 }
 const uname=id=>esc((S.admin.users.find(u=>u.id===id)||{}).full_name||'—');
@@ -1140,8 +1211,23 @@ function renderAdmin(){
   ${d.stage==='enforced'?`<div class="btns"><button class="btn ghost sm" data-aact="dclose" data-id="${d.id}">Close</button></div>`:''}</div>`}).join(''):'<div class="empty">No disputes.</div>';
  }
  if(T==='support'){
+  h+=`<p class="mut sm" style="margin:0 0 10px">🐝 Every reply you send here also teaches the AI assistant (personal details are removed). Tickets starting with 🤖 were raised by the assistant.</p>`;
   h+=D.support.length?D.support.map(r=>`<div class="sheet"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(r.subject)}</b>${st({open:'Open',answered:'Answered',closed:'Closed'},r.status)}</div><div class="mut sm">${uname(r.user_id)} · ${dt(r.created_at)}</div><p class="sm" style="margin:6px 0 0">${esc(r.message)}</p>${r.admin_reply?`<p class="sm"><b>Reply:</b> ${esc(r.admin_reply)}</p>`:''}
   ${r.status!=='closed'?`<textarea class="i" id="sr-${r.id}" placeholder="Reply to user" style="margin-top:6px">${esc(r.admin_reply)}</textarea><div class="btns"><button class="btn sm" data-aact="sreply" data-id="${r.id}">Send reply</button><button class="btn ghost sm" data-aact="sclose" data-id="${r.id}">Reply &amp; close</button></div>`:''}</div>`).join(''):'<div class="empty">No support requests.</div>';
+ }
+ if(T==='assistant'){const K=D.kb||[],M=D.amsg||[],on=D.settings.assistant_enabled!=='false';
+  const SRC={seed:['Starter','s-open'],support:['Learned from complaint','s-booked'],admin:['Added by admin','s-super']};
+  const week=M.filter(m=>m.role==='user'&&Date.now()-new Date(m.created_at)<7*864e5).length;
+  h+=`<div class="kpis"><div><span class="mut sm">Knowledge entries</span><b>${K.length}</b><span class="mut sm">${K.filter(k=>k.source==='support').length} learned from complaints · ${K.filter(k=>!k.enabled).length} off</span></div>
+  <div><span class="mut sm">Questions this week</span><b>${week}</b><span class="mut sm">from users</span></div>
+  <div><span class="mut sm">Tickets raised by Bee</span><b>${M.filter(m=>m.ticket_id).length}</b><span class="mut sm">see Support desk (🤖)</span></div></div>
+  <div class="sheet" style="margin-top:0"><b>Bee — AI support assistant</b><p class="mut sm" style="margin:4px 0 0">Bee answers users with Azure OpenAI, using the knowledge below plus that user's own tasks, payments, disputes and tickets. When a person is needed (refunds, money disputes, safety, angry users) it opens a ticket in Support desk. It learns automatically: every complaint you reply to becomes a new entry, with phone numbers, emails and UPI IDs removed. Switch off any entry that is wrong.</p>
+  <label class="switch"><input type="checkbox" id="beeOn" ${on?'checked':''}> Show the assistant to users</label><div class="btns"><button class="btn sm" data-aact="beeon">Save</button></div></div>
+  <div class="sheet"><b>Teach Bee something new</b><label class="f" for="kbQ-new">Customer question or complaint</label><textarea class="i" id="kbQ-new" maxlength="600" placeholder="e.g. Worker asked for extra money after the job"></textarea><label class="f" for="kbA-new">The right answer</label><textarea class="i" id="kbA-new" maxlength="2000"></textarea><div class="btns"><button class="btn sm" data-aact="kbadd">Add to knowledge</button></div></div>
+  <div class="sheet"><b>Knowledge (${K.length})</b>${K.map(k=>`<div class="contact" style="display:block;${k.enabled?'':'opacity:.65'}"><div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;align-items:center"><span>${st({[k.source]:SRC[k.source][0]},k.source).replace('s-'+k.source,SRC[k.source][1])}${k.enabled?'':' <span class="status s-void">Off</span>'}</span><span class="mut sm">used ${k.uses}× · ${dt(k.updated_at)}</span></div>
+   <label class="f" for="kbQ-${k.id}">Question</label><textarea class="i" id="kbQ-${k.id}" maxlength="600">${esc(k.question)}</textarea><label class="f" for="kbA-${k.id}">Answer</label><textarea class="i" id="kbA-${k.id}" maxlength="2000">${esc(k.answer)}</textarea>
+   <div class="btns"><button class="btn ghost sm" data-aact="kbsave" data-id="${k.id}">Save</button><button class="btn ghost sm" data-aact="kbtoggle" data-id="${k.id}" data-on="${k.enabled}">${k.enabled?'Switch off':'Switch on'}</button><button class="btn red sm" data-aact="kbdel" data-id="${k.id}">Delete</button></div></div>`).join('')||'<p class="mut sm">No entries yet.</p>'}</div>
+  <div class="sheet"><b>Recent conversations</b><div class="chat">${M.slice().reverse().map(m=>`<div class="msg ${m.role==='user'?'':'sys'}">${esc(m.content)}<small>${m.role==='user'?uname(m.user_id):'Bee → '+uname(m.user_id)}${m.ticket_id?' · ticket #'+m.ticket_id:''} · ${dt(m.created_at)}</small></div>`).join('')||'<span class="mut sm">No conversations yet.</span>'}</div></div>`;
  }
  if(T==='settings'){
   h+=`<div class="sheet"><b>Commission</b><p class="sm" style="margin:4px 0 0">Worker ${100-Number(D.settings.commission_pct||10)}% · NeighborBee ${D.settings.commission_pct||10}% (fixed business rule).</p>
@@ -1161,7 +1247,7 @@ function renderAdmin(){
    :`<p class="mut sm" style="margin:10px 0 0">Only the super user${owner?` (${esc(owner.full_name)})`:''} can add or remove admins.</p>`}</div>
   <div class="sheet"><b>KYC requirement</b><p class="mut sm" style="margin:4px 0 0">When on, only KYC-verified users can post tasks or apply for them. Review submissions in KYC review.</p>
   <label class="switch"><input type="checkbox" id="reqKyc" ${D.settings.require_kyc==='true'?'checked':''}> Require KYC verification to post or apply</label><div class="btns"><button class="btn sm" data-aact="savekyc">Save</button></div></div>
-  <div class="sheet"><b>Admin activity log</b>${(A.audit||[]).length?`<ul class="tl">${A.audit.map(x=>`<li><b>${esc({admin_granted:'Admin access granted',admin_revoked:'Admin access removed',user_suspended:'User suspended',user_restored:'User restored',setting_changed:'Setting changed'}[x.action]||x.action)}</b>${x.target_id?' · '+uname(x.target_id):''}${x.detail?` · <span class="mut">${esc(x.detail)}</span>`:''} <span class="mut">· ${dt(x.created_at)} · by ${uname(x.actor_id)}</span></li>`).join('')}</ul>`:'<p class="mut sm">No admin changes yet.</p>'}</div>`;
+  <div class="sheet"><b>Admin activity log</b>${(A.audit||[]).length?`<ul class="tl">${A.audit.map(x=>`<li><b>${esc({admin_granted:'Admin access granted',admin_revoked:'Admin access removed',user_suspended:'User suspended',user_restored:'User restored',setting_changed:'Setting changed',assistant_knowledge:'AI knowledge edited',assistant_knowledge_deleted:'AI knowledge deleted'}[x.action]||x.action)}</b>${x.target_id?' · '+uname(x.target_id):''}${x.detail?` · <span class="mut">${esc(x.detail)}</span>`:''} <span class="mut">· ${dt(x.created_at)} · by ${uname(x.actor_id)}</span></li>`).join('')}</ul>`:'<p class="mut sm">No admin changes yet.</p>'}</div>`;
  }
  $('vAdmin').innerHTML=head+`<div class="adm"><nav class="adm-nav" aria-label="Admin sections">${nav}</nav><div class="adm-main">${h}</div></div>`;
  if(A.view)loadAdminView(A.view);
@@ -1187,6 +1273,11 @@ $('vAdmin').addEventListener('click',async e=>{
   case 'revoke':await acall('owner_revoke_admin',{p_user:a.dataset.uid},'Admin access removed');return;
   case 'grantu':{const em=a.dataset.email;if(!em){toast('This account has no email on file');return}await acall('owner_grant_admin',{p_email:em},'Admin access granted to '+em);return}
   case 'savekyc':{const on=$('reqKyc').checked;if(await acall('admin_set_setting',{p_key:'require_kyc',p_value:on?'true':'false'},on?'KYC is now required to post or apply':'KYC is now optional'))S.settings.require_kyc=on?'true':'false';return}
+  case 'beeon':{const on=$('beeOn').checked;if(await acall('admin_set_setting',{p_key:'assistant_enabled',p_value:on?'true':'false'},on?'Assistant is on for users':'Assistant is switched off'))S.settings.assistant_enabled=on?'true':'false';return}
+  case 'kbadd':{const q=v('kbQ-new'),an=v('kbA-new');if(q.length<3||an.length<2){toast('Add both a question and an answer');return}await acall('admin_kb_save',{p_id:null,p_question:q,p_answer:an,p_enabled:true},'Bee learned a new answer');return}
+  case 'kbsave':{const q=v('kbQ-'+id),an=v('kbA-'+id);if(q.length<3||an.length<2){toast('Question and answer cannot be empty');return}await acall('admin_kb_save',{p_id:id,p_question:q,p_answer:an,p_enabled:null},'Saved');return}
+  case 'kbtoggle':{const on=a.dataset.on!=='true';await acall('admin_kb_save',{p_id:id,p_question:'',p_answer:'',p_enabled:on},on?'Entry switched on':'Entry switched off — Bee will not use it');return}
+  case 'kbdel':if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='Tap again to delete';return}await acall('admin_kb_delete',{p_id:id},'Entry deleted');return;
   case 'tf':S.admin.tf=a.dataset.v;renderAdmin();return;
   case 'taskview':S.admin.view=S.admin.view===id?null:id;renderAdmin();return;
   case 'viewdoc':{const w=window.open('','_blank');const {data,error}=await sb.storage.from(a.dataset.bucket).createSignedUrl(a.dataset.path,300);if(error){if(w)w.close();toast(error.message);return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
