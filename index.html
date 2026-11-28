@@ -451,7 +451,29 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
         <p class="err" id="authErr" role="alert"></p>
         <button class="btn" type="submit" id="authBtn">Sign in</button>
       </form>
-      <button class="linkbtn" type="button" id="toAdmin">🔒 Admin login</button>
+      <button class="linkbtn" type="button" id="toForgot" data-forgot>Forgot password?</button>
+      <button class="linkbtn" type="button" id="toAdmin" style="margin-top:2px">🔒 Admin login</button>
+    </div>
+    <div class="card" id="forgotAuth" hidden>
+      <h2>Reset your password</h2>
+      <p class="mut" style="margin:6px 0 0">Enter the email you signed up with. We'll email you a link to set a new password.</p>
+      <form id="forgotForm" autocomplete="on">
+        <label class="f" for="fpEmail">Email</label><input class="i" id="fpEmail" type="email" autocomplete="email" required>
+        <p class="err" id="fpMsg" role="alert"></p>
+        <button class="btn" type="submit" id="fpBtn">Send reset link</button>
+      </form>
+      <button class="linkbtn" type="button" id="fpBack">← Back to sign in</button>
+    </div>
+    <div class="card" id="resetAuth" hidden>
+      <h2>Set a new password</h2>
+      <p class="mut" style="margin:6px 0 0">Choose a new password for your NeighborBee account.</p>
+      <form id="resetForm" autocomplete="on">
+        <label class="f" for="rpPass">New password</label><input class="i" id="rpPass" type="password" autocomplete="new-password" minlength="8" required>
+        <label class="f" for="rpPass2">Confirm new password</label><input class="i" id="rpPass2" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="mut sm" style="margin:6px 0 0">At least 8 characters. Don't reuse a password from another site.</p>
+        <p class="err" id="rpErr" role="alert"></p>
+        <button class="btn" type="submit" id="rpBtn">Save new password</button>
+      </form>
     </div>
     <div class="card admincard" id="adminAuth" hidden>
       <div class="adm-badge">🔒 NeighborBee Admin</div>
@@ -463,7 +485,8 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
         <p class="err" id="adErr" role="alert"></p>
         <button class="btn dark" type="submit" id="adBtn">Sign in to admin console</button>
       </form>
-      <button class="linkbtn" type="button" id="toUser">← Back to user sign in</button>
+      <button class="linkbtn" type="button" data-forgot>Forgot password?</button>
+      <button class="linkbtn" type="button" id="toUser" style="margin-top:2px">← Back to user sign in</button>
     </div>
   </div>
 </section>
@@ -541,6 +564,7 @@ const initials=s=>esc(String(s||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2)
 const CFG=window.NB_CONFIG||{};
 if(!CFG.url||!CFG.anonKey||!window.supabase){show('vSetup');}
 else{
+const RECOVERY_LINK=/type=recovery/.test(location.hash),LINK_ERR=/error_description=([^&]+)/.exec(location.hash);
 const sb=window.supabase.createClient(CFG.url,CFG.anonKey);
 const FRESH=()=>({contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],ustats:{},
   cats:[],settings:{},detail:null,chat:{},events:{},pick:null,editing:null,selecting:null,admin:{tab:'overview',users:[],data:{}},prevStatus:{}});
@@ -564,7 +588,30 @@ function setMode(up){signUp=up;$('modeIn').setAttribute('aria-pressed',!up);$('m
  $('authBtn').textContent=up?'Create account':'Sign in';$('aPass').autocomplete=up?'new-password':'current-password';$('authErr').textContent=''}
 $('modeIn').onclick=()=>setMode(false);$('modeUp').onclick=()=>setMode(true);
 let adminLogin=false,adminLoginErr='';
-function authView(admin){$('vAuth').classList.toggle('adminmode',admin);$('userAuth').hidden=admin;$('adminAuth').hidden=!admin;$('adErr').textContent='';try{history.replaceState(null,'',admin?'#admin':location.pathname+location.search)}catch(e){}if(admin)setTimeout(()=>$('adEmail').focus(),50)}
+function authView(v){const m=v===true?'admin':v===false||!v?'user':v,admin=m==='admin';
+ $('vAuth').classList.toggle('adminmode',m!=='user');$('userAuth').hidden=m!=='user';$('adminAuth').hidden=!admin;$('forgotAuth').hidden=m!=='forgot';$('resetAuth').hidden=m!=='reset';
+ $('adErr').textContent='';try{history.replaceState(null,'',admin?'#admin':location.pathname+location.search)}catch(e){}
+ const f={admin:'adEmail',forgot:'fpEmail',reset:'rpPass'}[m];if(f)setTimeout(()=>$(f).focus(),50)}
+let recovering=RECOVERY_LINK;
+document.addEventListener('click',e=>{if(e.target.closest('[data-forgot]')){const em=($('aEmail').value||$('adEmail').value).trim();$('fpEmail').value=em;$('fpMsg').textContent='';$('fpMsg').style.color='';authView('forgot')}});
+$('fpBack').onclick=()=>authView('user');
+$('forgotForm').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=$('fpBtn');btn.disabled=true;$('fpMsg').style.color='';$('fpMsg').textContent='';
+ const {error}=await sb.auth.resetPasswordForEmail($('fpEmail').value.trim(),{redirectTo:location.origin+location.pathname});
+ if(error&&!/not found|no user/i.test(error.message)){$('fpMsg').textContent=/rate|seconds|too many/i.test(error.message)?'Too many requests. Please wait a minute and try again.':error.message}
+ else{$('fpMsg').style.color='var(--ok)';$('fpMsg').textContent="If an account exists for that email, we've sent a reset link. Check your inbox and spam folder — the link works once and expires in 1 hour."}
+ btn.disabled=false;
+});
+$('resetForm').addEventListener('submit',async e=>{
+ e.preventDefault();const p1=$('rpPass').value,p2=$('rpPass2').value;$('rpErr').textContent='';
+ if(p1.length<8){$('rpErr').textContent='Use at least 8 characters.';return}
+ if(p1!==p2){$('rpErr').textContent="The two passwords don't match.";return}
+ const btn=$('rpBtn');btn.disabled=true;
+ const {error}=await sb.auth.updateUser({password:p1});btn.disabled=false;
+ if(error){$('rpErr').textContent=/same|different/i.test(error.message)?'Choose a password different from your old one.':error.message;return}
+ $('rpPass').value='';$('rpPass2').value='';recovering=false;toast('Password updated — you are signed in');
+ const {data}=await sb.auth.getSession();S.user=null;onSession(data.session);
+});
 $('toAdmin').onclick=()=>authView(true);$('toUser').onclick=()=>authView(false);
 window.addEventListener('hashchange',()=>{if(!S.user)authView(location.hash==='#admin')});
 $('adminForm').addEventListener('submit',async e=>{
@@ -584,9 +631,11 @@ $('authForm').addEventListener('submit',async e=>{
  btn.disabled=false;
 });
 $('signOutBtn').onclick=()=>sb.auth.signOut();
-sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onSession(session),0)});
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY')recovering=true;setTimeout(()=>onSession(session),0)});
+if(LINK_ERR&&!RECOVERY_LINK)setTimeout(()=>{if(!S.user){authView('forgot');$('fpMsg').textContent='That link is invalid or has expired. Request a new reset link below.'}},400);
 async function onSession(session){
  const u=session?.user||null;
+ if(u&&recovering){show('vAuth');$('foot').hidden=false;authView('reset');return}
  if(u&&S.user&&u.id===S.user.id)return;
  S.user=u;['signOutBtn','earnChip','locBtn','avatarBtn','roleSw'].forEach(id=>$(id).hidden=!u);document.body.classList.toggle('signed',!!u);
  if(!u){if(channel){sb.removeChannel(channel);channel=null}clearTimeout(loadAll.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();$('adminBtn').hidden=true;setMode(false);show('vAuth');$('foot').hidden=false;authView(!!adminLoginErr||location.hash==='#admin');if(adminLoginErr){$('adErr').textContent=adminLoginErr;adminLoginErr=''}return}
