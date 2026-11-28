@@ -373,6 +373,13 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
 .beeform .btn{width:auto;min-height:48px;padding:0 18px}
 .beenote{font-size:11.5px;color:var(--mut);padding:0 12px 8px;background:var(--card)}
 .beetop{display:none}
+.trip{border-color:light-dark(#b9d5f5,#24406a)}
+.trip.live{border:2px solid var(--ok);background:light-dark(#f2fbf5,#132219)}
+.trip .pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 0 0 #0e8a4a88;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #0e8a4a88}70%{box-shadow:0 0 0 10px #0e8a4a00}100%{box-shadow:0 0 0 0 #0e8a4a00}}
+.trip .big{font-size:22px;font-weight:800;margin:6px 0 0}
+.trip .warn{color:var(--bad);font-weight:700}
+.wkpin{width:38px;height:38px;border-radius:50%;background:var(--ok);border:3px solid #fff;box-shadow:0 3px 10px #0005;display:grid;place-items:center;font-size:19px}
 .s-in_progress{background:#e3f0ff;color:#174f8f;border-color:#b9d5f5}
 .s-waiting{background:#efe8ff;color:#5b3aa6;border-color:#d6c8f7}
 .s-resolved{background:#dcf5e6;color:#14663a;border-color:#a8e0bf}
@@ -566,11 +573,12 @@ if(!CFG.url||!CFG.anonKey||!window.supabase){show('vSetup');}
 else{
 const RECOVERY_LINK=/type=recovery/.test(location.hash),LINK_ERR=/error_description=([^&]+)/.exec(location.hash);
 const sb=window.supabase.createClient(CFG.url,CFG.anonKey);
-const FRESH=()=>({contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],ustats:{},
+const FRESH=()=>({track:{},contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],ustats:{},
   cats:[],settings:{},detail:null,chat:{},events:{},pick:null,editing:null,selecting:null,admin:{tab:'overview',users:[],data:{}},prevStatus:{}});
 const S=Object.assign(FRESH(),{user:null,profile:null,role:ls.get('nb-role','poster'),tab:null,view:'app',pos:ls.get('nb-pos',DEFAULT_POS),
   radius:ls.get('nb-radius',5),locality:'',matchBy:'near',q:'',cat:'all'});
-let map,markers=L.layerGroup(),meMarker,pickMarker,channel,signUp=false;
+let map,markers=L.layerGroup(),meMarker,pickMarker,channel,signUp=false,trackLayer=L.layerGroup();
+const TR={job:null,watch:null,last:0,lastPos:null,wake:null,sentAt:null,err:''};
 const P=j=>S.exact[j.id]||j;
 const dtxt=j=>{const e=!!S.exact[j.id],d=km(S.pos,P(j));return (e?'':'~')+(d<1?(e?Math.round(d*1000)+' m':'<1 km'):d.toFixed(1)+' km')};
 const dirLink=j=>{const x=P(j);return `https://www.google.com/maps/dir/?api=1&destination=${x.lat.toFixed(6)},${x.lng.toFixed(6)}&travelmode=driving`};
@@ -638,7 +646,7 @@ async function onSession(session){
  if(u&&recovering){show('vAuth');$('foot').hidden=false;authView('reset');return}
  if(u&&S.user&&u.id===S.user.id)return;
  S.user=u;['signOutBtn','earnChip','locBtn','avatarBtn','roleSw'].forEach(id=>$(id).hidden=!u);document.body.classList.toggle('signed',!!u);
- if(!u){if(channel){sb.removeChannel(channel);channel=null}clearTimeout(loadAll.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();$('adminBtn').hidden=true;setMode(false);show('vAuth');$('foot').hidden=false;authView(!!adminLoginErr||location.hash==='#admin');if(adminLoginErr){$('adErr').textContent=adminLoginErr;adminLoginErr=''}return}
+ if(!u){tripStopWatch();trackLayer.clearLayers();if(channel){sb.removeChannel(channel);channel=null}clearTimeout(loadAll.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();$('adminBtn').hidden=true;setMode(false);show('vAuth');$('foot').hidden=false;authView(!!adminLoginErr||location.hash==='#admin');if(adminLoginErr){$('adErr').textContent=adminLoginErr;adminLoginErr=''}return}
  const {data,error}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
  if(error){toast(error.message);return}
  if(adminLogin){adminLogin=false;
@@ -670,7 +678,8 @@ function startApp(){
  }
  setTimeout(()=>map.invalidateSize(),60);
  locate(false);loadAll();
- if(!channel){channel=sb.channel('nb-live');['jobs','job_applications','bookings','messages','ledger','disputes'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(t==='messages'&&S.detail&&p.new?.job_id===S.detail)loadChat(S.detail);clearTimeout(loadAll.t);loadAll.t=setTimeout(loadAll,400)}));channel.subscribe()}
+ if(!channel){channel=sb.channel('nb-live');channel.on('postgres_changes',{event:'*',schema:'public',table:'job_tracking'},p=>{const r=p.new&&p.new.job_id?p.new:null;if(r){S.track[r.job_id]=r;trackRefresh(r.job_id)}});
+  ['jobs','job_applications','bookings','messages','ledger','disputes'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(t==='messages'&&S.detail&&p.new?.job_id===S.detail)loadChat(S.detail);clearTimeout(loadAll.t);loadAll.t=setTimeout(loadAll,400)}));channel.subscribe()}
 }
 function setView(v){if(v==='admin'&&!isAdmin())v='app';S.view=v;show(v==='admin'?'vAdmin':'vApp');try{history.replaceState(null,'',v==='admin'?'#admin':location.pathname+location.search)}catch(e){}$('foot').hidden=true;$('adminBtn').textContent=v==='admin'?'Back to app':'Admin';if(v==='admin')loadAdmin();else setTimeout(()=>map&&map.invalidateSize(),60)}
 $('adminBtn').onclick=()=>setView(S.view==='admin'?'app':'admin');
@@ -687,6 +696,87 @@ function locate(fly){
 function drawMe(){if(!map)return;if(meMarker)meMarker.remove();meMarker=L.circleMarker([S.pos.lat,S.pos.lng],{radius:8,color:'#fff',weight:3,fillColor:'#2c6db3',fillOpacity:1}).addTo(map).bindTooltip('You')}
 function drawPick(){if(pickMarker)pickMarker.remove();pickMarker=null;if(!S.pick)return;pickMarker=L.marker([S.pick.lat,S.pick.lng],{draggable:true,icon:pinIcon('#d9a400')}).addTo(map);pickMarker.on('dragend',e=>{const l=e.target.getLatLng();S.pick={lat:l.lat,lng:l.lng}})}
 function pinIcon(color){return L.divIcon({className:'',iconSize:[36,46],iconAnchor:[18,44],html:`<svg class="pinbee" viewBox="0 0 36 46"><path d="M18 45C14 37 3 31 3 18A15 15 0 1 1 33 18C33 31 22 37 18 45Z" fill="${color}" stroke="#fff" stroke-width="2"/><g transform="translate(8,6) scale(.5)"><use href="#bee"/></g></svg>`})}
+
+/* ---------- live trip tracking ---------- */
+const fmtDist=k=>k<1?Math.round(k*1000)+' m':k.toFixed(1)+' km';
+const secAgo=t=>{const s=Math.max(0,Math.round((Date.now()-new Date(t))/1000));return s<60?s+'s ago':s<3600?Math.round(s/60)+' min ago':Math.round(s/3600)+' h ago'};
+function tripHtml(j,poster){
+ const t=S.track[j.id],dest=S.exact[j.id],other=pname(poster?j.worker_id:j.poster_id);
+ if(poster){
+  if(!t)return `<b>🛵 Live location</b><p class="mut sm" style="margin:4px 0 0">You'll see ${other} on the map once they tap <b>On my way</b>.</p>`;
+  if(t.status==='arrived')return `<b>✅ ${other} has arrived</b><p class="mut sm" style="margin:4px 0 0">Arrived ${dt(t.arrived_at)}. Live location is no longer shared.</p>`;
+  if(t.status==='stopped')return `<b>🛵 Live location</b><p class="mut sm" style="margin:4px 0 0">${other} stopped sharing their location${t.ended_at?' at '+dt(t.ended_at):''}.</p>`;
+  if(t.lat==null)return `<b><span class="pulse"></span>${other} is on the way</b><p class="mut sm" style="margin:4px 0 0">Waiting for their first GPS fix…</p>`;
+  const d=dest?km(t,dest):null,stale=(Date.now()-new Date(t.updated_at))>120000,eta=d!=null?Math.max(1,Math.round(d/20*60)):null;
+  return `<b><span class="pulse"></span>${other} is on the way</b>${d!=null?`<div class="big">${fmtDist(d)} away · ~${eta} min</div>`:''}
+  <p class="mut sm" style="margin:4px 0 0">Updated ${secAgo(t.updated_at)}${t.accuracy?` · accurate to ~${Math.round(t.accuracy)} m`:''}. ETA is a rough estimate.</p>
+  ${stale?`<p class="sm warn" style="margin:6px 0 0">No update for a while — ${other}'s app may be closed or offline.</p>`:''}
+  <div class="btns"><button class="btn ghost" data-act="trackmap" data-id="${j.id}">Show on map</button><a class="btn ghost" href="https://www.google.com/maps?q=${t.lat.toFixed(6)},${t.lng.toFixed(6)}" target="_blank" rel="noopener">Open in Maps</a></div>`;
+ }
+ const live=t&&t.status==='enroute'&&TR.job===j.id;
+ if(t&&t.status==='enroute')return `<b><span class="pulse"></span>Sharing live location with ${other}</b>
+  <p class="mut sm" style="margin:4px 0 0" id="tripInfo">${TR.err?`<span class="warn">${esc(TR.err)}</span>`:TR.sentAt?'Last sent '+secAgo(TR.sentAt):live?'Getting your GPS position…':'Reopen to resume sharing…'}</p>
+  <p class="mut sm" style="margin:4px 0 0">Keep NeighborBee open while you travel — phones pause location for closed apps.</p>
+  <div class="btns"><button class="btn dark" data-act="triparrive" data-id="${j.id}">📍 I've arrived</button><button class="btn ghost" data-act="tripstop" data-id="${j.id}">Stop sharing</button></div>`;
+ if(t&&t.status==='arrived')return `<b>✅ You marked arrived</b><p class="mut sm" style="margin:4px 0 0">${dt(t.arrived_at)} · location sharing is off.</p>`;
+ return `<b>🛵 Heading to the task?</b><p class="mut sm" style="margin:4px 0 0">Tap <b>On my way</b> to share your live location with ${other} until you arrive. It stops automatically when you tap <b>I've arrived</b>, after 4 hours, or when the task ends. Only ${other} and NeighborBee admins can see it.</p>
+  <div class="btns"><button class="btn go" data-act="tripstart" data-id="${j.id}">🛵 On my way</button></div>`;
+}
+function trackRefresh(id){
+ const j=S.jobs.find(x=>x.id===id);if(!j)return;const el=$('trk-'+id);
+ if(el){el.innerHTML=tripHtml(j,j.poster_id===S.user.id);el.classList.toggle('live',(S.track[id]||{}).status==='enroute')}
+ drawTrack();
+}
+async function drawTrack(fit){
+ trackLayer.clearLayers();if(!map||!S.detail)return;const j=S.jobs.find(x=>x.id===S.detail),t=S.track[S.detail];
+ if(!j||j.poster_id!==S.user.id||!t||t.lat==null||t.status==='stopped')return;
+ if(!map.hasLayer(trackLayer))trackLayer.addTo(map);
+ const {data}=await sb.from('job_track_points').select('lat,lng').eq('job_id',j.id).order('id').limit(500);
+ if(S.detail!==j.id)return;trackLayer.clearLayers();
+ const pts=(data||[]).map(p=>[p.lat,p.lng]).concat([[t.lat,t.lng]]);
+ if(pts.length>1)L.polyline(pts,{color:'#0e8a4a',weight:4,opacity:.7,dashArray:'6 6'}).addTo(trackLayer);
+ L.marker([t.lat,t.lng],{icon:L.divIcon({className:'',iconSize:[38,38],iconAnchor:[19,19],html:'<div class="wkpin">🛵</div>'}),zIndexOffset:1000}).addTo(trackLayer).bindTooltip(pname(j.worker_id)+(t.status==='arrived'?' · arrived':' · '+secAgo(t.updated_at)));
+ if(fit){const d=S.exact[j.id];map.fitBounds(L.latLngBounds([[t.lat,t.lng]].concat(d?[[d.lat,d.lng]]:[])).pad(.3),{maxZoom:16})}
+}
+async function tripStart(id){
+ if(!navigator.geolocation){toast('This device has no GPS / location support');return}
+ const {error}=await sb.rpc('start_trip',{p_job:id});if(error){toast(error.message);return}
+ S.track[id]=Object.assign(S.track[id]||{},{job_id:id,worker_id:S.user.id,status:'enroute',started_at:new Date().toISOString()});
+ tripWatch(id);trackRefresh(id);toast('Sharing live location — have a safe trip');
+}
+function tripWatch(id){
+ tripStopWatch();TR.job=id;TR.err='';TR.last=0;TR.lastPos=null;TR.sentAt=null;
+ TR.watch=navigator.geolocation.watchPosition(tripPos,e=>{TR.err=e.code===1?'Location permission is blocked. Allow location for this site in your browser settings, then tap On my way again.':'Waiting for GPS signal…';if(e.code===1){tripStopWatch()}trackRefresh(id)},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>TR.wake=w).catch(()=>{})}catch(e){}
+}
+async function tripPos(p,force){
+ const id=TR.job;if(!id)return;const c=p.coords,pos={lat:c.latitude,lng:c.longitude};
+ S.pos=pos;drawMe();TR.err='';
+ const moved=TR.lastPos?km(TR.lastPos,pos)*1000:1e9;
+ if(!force&&Date.now()-TR.last<10000&&moved<30)return;
+ TR.last=Date.now();TR.lastPos=pos;
+ const {data,error}=await sb.rpc('update_location',{p_job:id,p_lat:pos.lat,p_lng:pos.lng,p_accuracy:c.accuracy??null,p_heading:c.heading??null,p_speed:c.speed??null});
+ if(error){TR.err='Could not send location: '+error.message;trackRefresh(id);return}
+ TR.sentAt=new Date().toISOString();
+ if(data&&data!=='enroute'){tripStopWatch();if(S.track[id])S.track[id].status=data;toast('Location sharing stopped');}
+ trackRefresh(id);
+}
+function tripStopWatch(){if(TR.watch!=null)navigator.geolocation.clearWatch(TR.watch);TR.watch=null;TR.job=null;try{TR.wake&&TR.wake.release()}catch(e){}TR.wake=null}
+async function tripEnd(id,arrived){
+ const {error}=await sb.rpc('end_trip',{p_job:id,p_arrived:arrived});if(error){toast(error.message);return}
+ tripStopWatch();if(S.track[id])Object.assign(S.track[id],{status:arrived?'arrived':'stopped',arrived_at:arrived?new Date().toISOString():null});
+ trackRefresh(id);toast(arrived?'Marked arrived — location sharing is off':'Stopped sharing your location');
+}
+function tripResume(){
+ if(!S.user)return;const mine=Object.values(S.track||{}).find(t=>t.worker_id===S.user.id&&t.status==='enroute'&&(S.jobs.find(j=>j.id===t.job_id)||{}).status==='booked');
+ if(mine&&TR.job!==mine.job_id&&navigator.geolocation)tripWatch(mine.job_id);
+ if(!mine&&TR.job)tripStopWatch();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TR.job){navigator.geolocation.getCurrentPosition(p=>tripPos(p,true),()=>{},{enableHighAccuracy:true,timeout:15000});
+ if(!TR.wake)try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>TR.wake=w).catch(()=>{})}catch(e){}}});
+setInterval(()=>{if(S.detail&&S.track&&S.track[S.detail])trackRefresh(S.detail)},15000);
+setInterval(async()=>{if(!S.user||!S.detail)return;const j=S.jobs.find(x=>x.id===S.detail);if(!j||j.status!=='booked'||j.poster_id!==S.user.id)return;
+ const {data}=await sb.from('job_tracking').select('*').eq('job_id',j.id).maybeSingle();if(data){S.track[j.id]=data;trackRefresh(j.id)}},20000);
 
 /* ---------- data ---------- */
 async function loadAll(){
@@ -707,10 +797,12 @@ async function loadAll(){
   sb.from('kyc_submissions').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
   sb.from('disputes').select('*').order('created_at',{ascending:false}),
   sb.from('support_requests').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
-  sb.from('profiles').select('*').eq('id',uid).maybeSingle()]);
+  sb.from('profiles').select('*').eq('id',uid).maybeSingle(),
+  sb.from('job_tracking').select('*')]);
  if(!S.user||S.user.id!==uid)return;
  const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);return}
- const [jr,pr,ar,br,lr,rr,st,mc,cr,cat,set,ky,ds,sp,me]=r.map(x=>x.data);
+ const [jr,pr,ar,br,lr,rr,st,mc,cr,cat,set,ky,ds,sp,me,trk]=r.map(x=>x.data);
+ S.track=Object.fromEntries((trk||[]).map(t=>[t.job_id,t]));tripResume();
  let tmsgs=[];if(sp.length){const x=await sb.from('support_messages').select('id,ticket_id,kind,from_staff,body,created_at').in('ticket_id',sp.map(t=>t.id)).order('id');if(!x.error)tmsgs=x.data.filter(m=>m.kind==='reply'||m.kind==='resolution')}
  // also jobs I applied to that are no longer open (to show outcome)
  const have=new Set(jr.map(j=>j.id)),extra=ar.filter(a=>!have.has(a.job_id)).map(a=>a.job_id);
@@ -809,7 +901,7 @@ function renderMap(){
  $('mapNote').textContent=(S.role==='poster'&&(S.tab==='post'||S.editing))?(S.pick?'📍 Task location set — drag the pin to adjust':'Tap the map to set the task location'):
   S.role==='worker'?`${n} open task${n===1?'':'s'} ${S.matchBy==='near'?'within '+S.radius+' km':'in '+(S.locality||'all localities')}`:'Your tasks and open tasks nearby';
 }
-function openDetail(id){S.detail=id;S.editing=null;S.selecting=null;const j=S.jobs.find(x=>x.id===id);renderAll();if(j)map.panTo([P(j).lat,P(j).lng]);loadChat(id);loadEvents(id);
+function openDetail(id){S.detail=id;S.editing=null;S.selecting=null;const j=S.jobs.find(x=>x.id===id);renderAll();if(j)map.panTo([P(j).lat,P(j).lng]);drawTrack();loadChat(id);loadEvents(id);
  if(j)loadStats([j.poster_id,j.worker_id,...S.apps.filter(a=>a.job_id===id).map(a=>a.worker_id)]);
  window.scrollTo({top:0,behavior:'smooth'});$('body').scrollTop=0}
 
@@ -824,14 +916,14 @@ function trackInfo(j){
  if(poster){
   if(j.status==='open'){h=n?`${n} neighbour${n>1?'s':''} applied — pick one`:'Finding helpers nearby…';s=n?`${n} applicant${n>1?'s':''}`:'Your task is live in the neighbourhood';tone=n?'act':'live'}
   else if(j.status==='selected'){h=`Waiting for ${other} to confirm`;s='Chat to agree the scope'}
-  else if(j.status==='booked'){h=`${other} is booked`;s='Work in progress';tone='go'}
+  else if(j.status==='booked'){const tk=S.track[j.id];if(tk&&tk.status==='enroute'){h=`${other} is on the way`;s=tk.lat!=null&&S.exact[j.id]?fmtDist(km(tk,S.exact[j.id]))+' away':'Live location on';tone='live'}else if(tk&&tk.status==='arrived'){h=`${other} has arrived`;s='Work in progress';tone='go'}else{h=`${other} is booked`;s='Work in progress';tone='go'}}
   else if(j.status==='done'){h='Work submitted — confirm & pay';s=`${other} marked it complete`;tone='act'}
   else if(j.status==='completed'){h=due?`Payment due · ${rs(due.amount)}`:'Completed';s=due?'Pay by UPI from the task':'All settled';tone=due?'act':'ok'}
  }else{
   const ap=S.apps.find(a=>a.job_id===j.id&&a.worker_id===uid);
   if(j.status==='open'){h=ap?.status==='pending'?'Applied — waiting for the poster':'Open task';s=ap?.status==='pending'?"You'll be notified if selected":'Apply to get this task';tone=ap?'':'live'}
   else if(j.status==='selected'){h="You're selected — confirm booking";s=`${other} picked you`;tone='act'}
-  else if(j.status==='booked'){h='Booked — head to the location';s='Directions are in the task';tone='go'}
+  else if(j.status==='booked'){const tk=S.track[j.id];h=tk&&tk.status==='enroute'?'On the way — sharing live location':tk&&tk.status==='arrived'?'Arrived — start the work':'Booked — head to the location';s=tk&&tk.status==='enroute'?'Tap I\'ve arrived when you reach':'Tap On my way when you leave';tone=tk&&tk.status==='enroute'?'live':'go'}
   else if(j.status==='done'){h='Waiting for confirmation';s=`${other} will confirm and pay`}
   else if(j.status==='completed'){h=toConfirm?`Confirm you received ${rs(toConfirm.amount)}`:'Completed & paid';s=toConfirm?(toConfirm.status==='paid'?'Poster marked it paid':'Payment due from poster'):'Nice work!';tone=toConfirm?'act':'ok'}
  }
@@ -980,6 +1072,7 @@ function detailView(id){
  if(x&&(poster||['selected','booked','done','completed'].includes(j.status)))h+=`<div class="contact" style="display:block"><span class="mut sm">Exact location${poster?' (shown only to your selected worker)':''}</span><br><b>${x.address?esc(x.address)+', ':''}${esc(j.area)}</b>${!poster?` · ${dtxt(j)} away<div class="btns"><a class="btn go" href="${esc(dirLink(j))}" target="_blank" rel="noopener">${ico('nav')} Get directions</a><button class="btn ghost" data-act="showmap" data-id="${id}">Show on map</button></div>`:''}</div>`;
  else if(!poster&&j.status==='open')h+=`<p class="mut sm" style="margin:10px 0 0">🔒 Only the locality is shown now. The exact address and directions are shared if you're selected.</p>`;
  h+=`</div>`;
+ if(j.status==='booked'&&(poster||worker))h+=`<div class="sheet trip ${(S.track[id]||{}).status==='enroute'?'live':''}" id="trk-${id}">${tripHtml(j,poster)}</div>`;
  if(poster&&j.status==='open'){
   const apps=S.apps.filter(a=>a.job_id===id&&a.status==='pending');
   h+=`<div class="btns"><button class="btn ghost" data-act="edit" data-id="${id}">Edit task</button><button class="btn red" data-act="cancel" data-id="${id}">Cancel task</button></div>
@@ -1117,6 +1210,10 @@ document.addEventListener('click',async e=>{
   case 'edit':S.editing=id;renderPanel();return;
   case 'canceledit':S.editing=null;renderPanel();return;
   case 'signout':sb.auth.signOut();return;
+  case 'tripstart':tripStart(id);return;
+  case 'triparrive':tripEnd(id,true);return;
+  case 'tripstop':tripEnd(id,false);return;
+  case 'trackmap':drawTrack(true);if(innerWidth<=860)window.scrollTo({top:0,behavior:'smooth'});return;
   case 'tkuser':S.tkOpen=S.tkOpen===id?null:id;renderAll();return;
   case 'usegps':if(!locate.done){locate(true);toast('Getting your location…');return}S.pick={...S.pos};drawPick();map.setView([S.pos.lat,S.pos.lng],16);renderAll();return;
   case 'showmap':{const j=S.jobs.find(x=>x.id===id);if(j){map.setView([P(j).lat,P(j).lng],17);if(innerWidth<860)$('map').scrollIntoView({behavior:'smooth'})}return}
@@ -1395,10 +1492,12 @@ function renderAdmin(){
  if(A.tab==='support'&&A.tk&&A.tk.open)loadTkThread(A.tk.open);
 }
 async function loadAdminView(id){
- const [m,e,p]=await Promise.all([sb.from('messages').select('*').eq('job_id',id).order('created_at'),sb.from('job_events').select('*').eq('job_id',id).order('created_at'),sb.rpc('get_job_contact',{p_job:id})]);
+ const [m,e,p,tk]=await Promise.all([sb.from('messages').select('*').eq('job_id',id).order('created_at'),sb.from('job_events').select('*').eq('job_id',id).order('created_at'),sb.rpc('get_job_contact',{p_job:id}),sb.from('job_tracking').select('*').eq('job_id',id).maybeSingle()]);
+ const T=tk.data;
  const el=$('aview');if(!el)return;const j=S.admin.data.jobs.find(x=>x.id===id),b=S.admin.data.bookings[id];
  el.innerHTML=`<b>Task #${id}</b>${b?` · agreed ${rs(b.agreed_fee)} (worker ${rs(b.worker_amount)}, commission ${rs(b.commission_amount)})${b.locked?' · locked':''}<div class="sm">Scope: ${esc(b.agreed_scope)}</div>`:''}
  ${(p.data||[]).length?`<div class="sm">Contacts: ${(p.data||[]).map(c=>esc(c.full_name)+' '+esc(c.phone||'')).join(' · ')}</div>`:''}
+ ${T?`<div class="sm" style="margin-top:4px">🛵 Live location: <b>${{enroute:'On the way',arrived:'Arrived',stopped:'Stopped'}[T.status]}</b> · started ${dt(T.started_at)}${T.arrived_at?' · arrived '+dt(T.arrived_at):''}${T.lat!=null?` · last fix ${dt(T.updated_at)} · <a href="https://www.google.com/maps?q=${T.lat.toFixed(6)},${T.lng.toFixed(6)}" target="_blank" rel="noopener">Open in Maps</a>`:''}</div>`:''}
  <h3 style="margin-top:10px">Chat</h3><div class="chat">${(m.data||[]).map(x=>`<div class="msg ${x.kind==='system'?'sys':''}">${esc(x.body)}<small>${x.kind==='system'?'System':uname(x.sender_id)} · ${dt(x.created_at)}</small></div>`).join('')||'<span class="mut sm">No messages</span>'}</div>
  <h3 style="margin-top:10px">Activity log</h3><ul class="tl">${(e.data||[]).map(x=>`<li><b>${esc(EVT[x.event]||x.event)}</b> <span class="mut">· ${dt(x.created_at)} · ${x.actor_id?uname(x.actor_id):'system'}</span></li>`).join('')}</ul>`;
 }
