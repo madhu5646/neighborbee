@@ -344,6 +344,15 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
  table.stack td.n{text-align:left}
 }
 @media(max-width:860px){body.signed .logo span,body.signed #signOutBtn{display:none!important}.loc{max-width:42vw}}@media(max-width:560px){body.signed #installBtn{display:none!important}}
+
+.linkbtn{display:block;margin:14px auto 0;border:0;background:none;color:var(--mut);font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.linkbtn:hover{color:var(--ink)}
+.admincard{border-top:6px solid var(--dark)}
+#vAuth.adminmode{background:var(--bg)}
+#vAuth.adminmode .land{grid-template-columns:minmax(0,440px);justify-content:center;min-height:calc(100vh - 140px);align-content:center}
+#vAuth.adminmode .land>div:first-child{display:none}
+.adm-badge{display:inline-flex;align-items:center;gap:6px;background:var(--dark);color:var(--honey2);border-radius:99px;padding:5px 12px;font-weight:800;font-size:12.5px;margin-bottom:12px}
+.status.s-super{background:var(--dark);color:var(--honey2);border-color:var(--dark)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script src="config.js"></script>
@@ -381,7 +390,7 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
         <div><b class="n">3</b><span><b>Pay after it's done.</b> <span class="mut">UPI straight to your helper — 90% to them, 10% NeighborBee.</span></span></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="userAuth">
       <div class="seg" role="group" aria-label="Sign in or create account">
         <button type="button" id="modeIn" aria-pressed="true">Sign in</button>
         <button type="button" id="modeUp" aria-pressed="false">Create account</button>
@@ -393,6 +402,19 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
         <p class="err" id="authErr" role="alert"></p>
         <button class="btn" type="submit" id="authBtn">Sign in</button>
       </form>
+      <button class="linkbtn" type="button" id="toAdmin">🔒 Admin login</button>
+    </div>
+    <div class="card admincard" id="adminAuth" hidden>
+      <div class="adm-badge">🔒 NeighborBee Admin</div>
+      <h2>Admin sign in</h2>
+      <p class="mut" style="margin:6px 0 0">For admins and the super user only. Every admin action is checked by the database.</p>
+      <form id="adminForm" autocomplete="on">
+        <label class="f" for="adEmail">Admin email</label><input class="i" id="adEmail" type="email" autocomplete="username" required>
+        <label class="f" for="adPass">Password</label><input class="i" id="adPass" type="password" autocomplete="current-password" minlength="6" required>
+        <p class="err" id="adErr" role="alert"></p>
+        <button class="btn dark" type="submit" id="adBtn">Sign in to admin console</button>
+      </form>
+      <button class="linkbtn" type="button" id="toUser">← Back to user sign in</button>
     </div>
   </div>
 </section>
@@ -477,11 +499,22 @@ const person=id=>S.people[id]||{full_name:'Neighbour'};
 const pname=id=>esc(person(id).full_name);
 const isAdmin=()=>!!S.profile?.is_admin&&!S.profile?.suspended;
 const isOwner=()=>isAdmin()&&!!S.profile?.is_owner;
+const superName=t=>String(t||'').replace(/\bthe owner\b/gi,'the super user').replace(/\bowner\b/gi,'super user');
 
 /* ---------- auth ---------- */
 function setMode(up){signUp=up;$('modeIn').setAttribute('aria-pressed',!up);$('modeUp').setAttribute('aria-pressed',up);$('nameRow').hidden=!up;$('aName').required=up;
  $('authBtn').textContent=up?'Create account':'Sign in';$('aPass').autocomplete=up?'new-password':'current-password';$('authErr').textContent=''}
 $('modeIn').onclick=()=>setMode(false);$('modeUp').onclick=()=>setMode(true);
+let adminLogin=false,adminLoginErr='';
+function authView(admin){$('vAuth').classList.toggle('adminmode',admin);$('userAuth').hidden=admin;$('adminAuth').hidden=!admin;$('adErr').textContent='';try{history.replaceState(null,'',admin?'#admin':location.pathname+location.search)}catch(e){}if(admin)setTimeout(()=>$('adEmail').focus(),50)}
+$('toAdmin').onclick=()=>authView(true);$('toUser').onclick=()=>authView(false);
+window.addEventListener('hashchange',()=>{if(!S.user)authView(location.hash==='#admin')});
+$('adminForm').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=$('adBtn');btn.disabled=true;$('adErr').textContent='';adminLogin=true;
+ const {error}=await sb.auth.signInWithPassword({email:$('adEmail').value.trim(),password:$('adPass').value});
+ if(error){adminLogin=false;$('adErr').textContent=/Invalid login/i.test(error.message)?'Wrong email or password.':error.message}
+ btn.disabled=false;
+});
 $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('authBtn');btn.disabled=true;$('authErr').textContent='';
  const email=$('aEmail').value.trim(),password=$('aPass').value;
@@ -498,9 +531,12 @@ async function onSession(session){
  const u=session?.user||null;
  if(u&&S.user&&u.id===S.user.id)return;
  S.user=u;['signOutBtn','earnChip','locBtn','avatarBtn','roleSw'].forEach(id=>$(id).hidden=!u);document.body.classList.toggle('signed',!!u);
- if(!u){if(channel){sb.removeChannel(channel);channel=null}clearTimeout(loadAll.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();$('adminBtn').hidden=true;setMode(false);show('vAuth');$('foot').hidden=false;return}
+ if(!u){if(channel){sb.removeChannel(channel);channel=null}clearTimeout(loadAll.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();$('adminBtn').hidden=true;setMode(false);show('vAuth');$('foot').hidden=false;authView(!!adminLoginErr||location.hash==='#admin');if(adminLoginErr){$('adErr').textContent=adminLoginErr;adminLoginErr=''}return}
  const {data,error}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
  if(error){toast(error.message);return}
+ if(adminLogin){adminLogin=false;
+  if(!data||!data.is_admin||data.suspended){adminLoginErr=data?.suspended?'This account is suspended.':'This account does not have admin access. Use the user sign in instead.';S.user=null;await sb.auth.signOut();return}
+  S.view='admin';$('adPass').value=''}
  if(!data){$('pfName').value=u.user_metadata?.full_name||'';show('vProfile');return}
  S.profile=data;startApp();
 }
@@ -1054,7 +1090,7 @@ const uname=id=>esc((S.admin.users.find(u=>u.id===id)||{}).full_name||'—');
 function renderAdmin(){
  const A=S.admin,D=A.data;if(!D.jobs){$('vAdmin').innerHTML='<p class="mut">Loading…</p>';return}
  const cnt=(arr,f)=>arr.filter(f).length,sum=(arr,f)=>arr.filter(f).reduce((s,x)=>s+x.amount,0);
- const head=`<div class="adm-head"><div><h2>Admin console</h2><span class="lock">🔒 ${isOwner()?'Owner':'Admin'} · ${esc(S.profile.full_name)}</span></div><button class="btn ghost sm" data-aact="refresh">Refresh</button></div>`;
+ const head=`<div class="adm-head"><div><h2>Admin console</h2><span class="lock">🔒 ${isOwner()?'Super user':'Admin'} · ${esc(S.profile.full_name)}</span></div><button class="btn ghost sm" data-aact="refresh">Refresh</button></div>`;
  const nav=`${ATABS.map(([k,l])=>{const n=k==='kyc'?cnt(D.kyc,x=>x.status==='pending'):k==='disputes'?cnt(D.disputes,x=>['reported','under_review'].includes(x.stage)):k==='support'?cnt(D.support,x=>x.status==='open'):0;return `<button data-atab="${k}" aria-pressed="${A.tab===k}">${l}${n?` (${n})`:''}</button>`}).join('')}`;
  let h='';
  const T=A.tab;
@@ -1069,9 +1105,9 @@ function renderAdmin(){
  }
  if(T==='users'){const q=(A.uq||'').toLowerCase();const list=A.users.filter(u=>!q||(u.full_name+' '+(u.email||'')+' '+(u.phone||'')+' '+(u.area||'')).toLowerCase().includes(q));
   h+=`<div class="search" style="margin-top:12px;max-width:420px"><input id="uq" placeholder="Search name, email, phone, locality" value="${esc(A.uq||'')}"></div>
-  <div class="scroll"><table class="t stack"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>KYC</th><th>Posted</th><th>Done</th><th>Rating</th><th>Status</th><th></th></tr></thead><tbody>
-  ${list.map(u=>`<tr><td data-l="Name"><b>${esc(u.full_name)}</b>${u.is_admin?` <span class="tag">${(A.admins||[]).some(a=>a.id===u.id&&a.is_owner)?'owner':'admin'}</span>`:''}<div class="mut sm">${esc(u.area||'')}</div></td><td data-l="Email">${esc(u.email||'')}</td><td data-l="Phone">${esc(u.phone||'')}</td><td data-l="KYC">${st(KYC_ST,u.kyc_status)}</td><td data-l="Posted" class="n">${u.jobs_posted}</td><td data-l="Done" class="n">${u.jobs_done}</td><td data-l="Rating" class="n">${u.rating??'—'}</td>
-  <td data-l="Status">${u.suspended?'<span class="status s-suspended">Suspended</span>':'<span class="status s-completed">Active</span>'}</td><td>${u.id===S.user.id||(u.is_admin&&!isOwner())||(A.admins||[]).some(a=>a.id===u.id&&a.is_owner)?'':`<button class="btn ${u.suspended?'ghost':'red'} sm" data-aact="${u.suspended?'restore':'suspend'}" data-uid="${u.id}">${u.suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+  <div class="scroll"><table class="t stack"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>KYC</th><th>Posted</th><th>Done</th><th>Rating</th><th>Status</th><th>${isOwner()?'Admin access':''}</th><th></th></tr></thead><tbody>
+  ${list.map(u=>`<tr><td data-l="Name"><b>${esc(u.full_name)}</b>${u.is_admin?` <span class="status ${(A.admins||[]).some(a=>a.id===u.id&&a.is_owner)?'s-super">Super user':'s-booked">Admin'}</span>`:''}<div class="mut sm">${esc(u.area||'')}</div></td><td data-l="Email">${esc(u.email||'')}</td><td data-l="Phone">${esc(u.phone||'')}</td><td data-l="KYC">${st(KYC_ST,u.kyc_status)}</td><td data-l="Posted" class="n">${u.jobs_posted}</td><td data-l="Done" class="n">${u.jobs_done}</td><td data-l="Rating" class="n">${u.rating??'—'}</td>
+  <td data-l="Status">${u.suspended?'<span class="status s-suspended">Suspended</span>':'<span class="status s-completed">Active</span>'}</td><td data-l="${isOwner()?'Admin access':''}">${!isOwner()||u.id===S.user.id||(A.admins||[]).some(a=>a.id===u.id&&a.is_owner)?'':u.is_admin?`<button class="btn ghost sm" data-aact="revoke" data-uid="${u.id}">Remove admin</button>`:u.suspended?'':`<button class="btn dark sm" data-aact="grantu" data-email="${esc(u.email||'')}">Make admin</button>`}</td><td>${u.id===S.user.id||(u.is_admin&&!isOwner())||(A.admins||[]).some(a=>a.id===u.id&&a.is_owner)?'':`<button class="btn ${u.suspended?'ghost':'red'} sm" data-aact="${u.suspended?'restore':'suspend'}" data-uid="${u.id}">${u.suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
  }
  if(T==='kyc'){const list=D.kyc;
   h+=list.length?list.map(k=>`<div class="sheet"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${uname(k.user_id)}</b>${st({pending:'Pending',approved:'Approved',rejected:'Rejected'},k.status)}</div>
@@ -1120,9 +1156,9 @@ function renderAdmin(){
  if(T==='access'){const own=isOwner(),owner=(A.admins||[]).find(a=>a.is_owner);
   h+=`<div class="sheet" style="margin-top:0"><b>Who can open the admin console</b><p class="mut sm" style="margin:4px 0 0">Only the accounts below. The database checks this on every admin action — it isn't just a hidden button. Admin rights stop working while an account is suspended.</p>
   <div class="scroll"><table class="t stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Since</th><th></th></tr></thead><tbody>
-  ${(A.admins||[]).map(a=>`<tr><td data-l="Name"><b>${esc(a.full_name)}</b></td><td data-l="Email">${esc(a.email||'')}</td><td data-l="Role">${a.is_owner?'<span class="status s-verified">Owner</span>':'<span class="status s-booked">Admin</span>'}${a.suspended?' <span class="status s-suspended">Suspended</span>':''}</td><td data-l="Since">${dt(a.created_at)}</td><td>${own&&!a.is_owner?`<button class="btn red sm" data-aact="revoke" data-uid="${a.id}">Remove admin</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  ${(A.admins||[]).map(a=>`<tr><td data-l="Name"><b>${esc(a.full_name)}</b></td><td data-l="Email">${esc(a.email||'')}</td><td data-l="Role">${a.is_owner?'<span class="status s-super">Super user</span>':'<span class="status s-booked">Admin</span>'}${a.suspended?' <span class="status s-suspended">Suspended</span>':''}</td><td data-l="Since">${dt(a.created_at)}</td><td>${own&&!a.is_owner?`<button class="btn red sm" data-aact="revoke" data-uid="${a.id}">Remove admin</button>`:''}</td></tr>`).join('')}</tbody></table></div>
   ${own?`<label class="f" for="grantEmail">Add an admin (they must already have a NeighborBee account)</label><div class="row2"><input class="i" id="grantEmail" type="email" placeholder="name@example.com" autocomplete="off"><button class="btn" data-aact="grant">Grant admin access</button></div>`
-   :`<p class="mut sm" style="margin:10px 0 0">Only the owner${owner?` (${esc(owner.full_name)})`:''} can add or remove admins.</p>`}</div>
+   :`<p class="mut sm" style="margin:10px 0 0">Only the super user${owner?` (${esc(owner.full_name)})`:''} can add or remove admins.</p>`}</div>
   <div class="sheet"><b>KYC requirement</b><p class="mut sm" style="margin:4px 0 0">When on, only KYC-verified users can post tasks or apply for them. Review submissions in KYC review.</p>
   <label class="switch"><input type="checkbox" id="reqKyc" ${D.settings.require_kyc==='true'?'checked':''}> Require KYC verification to post or apply</label><div class="btns"><button class="btn sm" data-aact="savekyc">Save</button></div></div>
   <div class="sheet"><b>Admin activity log</b>${(A.audit||[]).length?`<ul class="tl">${A.audit.map(x=>`<li><b>${esc({admin_granted:'Admin access granted',admin_revoked:'Admin access removed',user_suspended:'User suspended',user_restored:'User restored',setting_changed:'Setting changed'}[x.action]||x.action)}</b>${x.target_id?' · '+uname(x.target_id):''}${x.detail?` · <span class="mut">${esc(x.detail)}</span>`:''} <span class="mut">· ${dt(x.created_at)} · by ${uname(x.actor_id)}</span></li>`).join('')}</ul>`:'<p class="mut sm">No admin changes yet.</p>'}</div>`;
@@ -1138,7 +1174,7 @@ async function loadAdminView(id){
  <h3 style="margin-top:10px">Chat</h3><div class="chat">${(m.data||[]).map(x=>`<div class="msg ${x.kind==='system'?'sys':''}">${esc(x.body)}<small>${x.kind==='system'?'System':uname(x.sender_id)} · ${dt(x.created_at)}</small></div>`).join('')||'<span class="mut sm">No messages</span>'}</div>
  <h3 style="margin-top:10px">Activity log</h3><ul class="tl">${(e.data||[]).map(x=>`<li><b>${esc(EVT[x.event]||x.event)}</b> <span class="mut">· ${dt(x.created_at)} · ${x.actor_id?uname(x.actor_id):'system'}</span></li>`).join('')}</ul>`;
 }
-async function acall(fn,args,ok){const {error}=await sb.rpc(fn,args);if(error){toast(error.message);return false}if(ok)toast(ok);await loadAdmin();return true}
+async function acall(fn,args,ok){const {error}=await sb.rpc(fn,args);if(error){toast(superName(error.message));return false}if(ok)toast(ok);await loadAdmin();return true}
 $('vAdmin').addEventListener('input',e=>{if(e.target.id==='uq'){S.admin.uq=e.target.value;renderAdmin();const q=$('uq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 $('vAdmin').addEventListener('click',async e=>{
  if(!isAdmin()){setView('app');return}
@@ -1149,6 +1185,7 @@ $('vAdmin').addEventListener('click',async e=>{
   case 'exit':setView('app');return;
   case 'grant':{const em=v('grantEmail');if(!/^\S+@\S+\.\S+$/.test(em)){toast('Enter the email of an existing account');return}await acall('owner_grant_admin',{p_email:em},'Admin access granted to '+em);return}
   case 'revoke':await acall('owner_revoke_admin',{p_user:a.dataset.uid},'Admin access removed');return;
+  case 'grantu':{const em=a.dataset.email;if(!em){toast('This account has no email on file');return}await acall('owner_grant_admin',{p_email:em},'Admin access granted to '+em);return}
   case 'savekyc':{const on=$('reqKyc').checked;if(await acall('admin_set_setting',{p_key:'require_kyc',p_value:on?'true':'false'},on?'KYC is now required to post or apply':'KYC is now optional'))S.settings.require_kyc=on?'true':'false';return}
   case 'tf':S.admin.tf=a.dataset.v;renderAdmin();return;
   case 'taskview':S.admin.view=S.admin.view===id?null:id;renderAdmin();return;
