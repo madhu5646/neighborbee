@@ -415,6 +415,23 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin-top:8px}.kv span{color:var(--mut)}
 @media(max-width:860px){.tkgrid{grid-template-columns:1fr}.beefab{display:none!important}.beetop{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--dark);border:2px solid var(--card);font-size:19px;padding:0;flex:none;box-shadow:0 2px 6px #0002}.beechat{inset:0;width:auto;height:auto;border-radius:0;border:0;z-index:2500}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.about{position:fixed;inset:0;z-index:2600;overflow-y:auto;background:var(--bg);overscroll-behavior:contain}
+.about[hidden]{display:none}
+.abtop{position:sticky;top:0;z-index:1;background:var(--hdr);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px)}
+.abtop button{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-weight:800}
+.abtop b{font-size:17px}
+.abin{max-width:860px;margin:0 auto;padding:28px 16px calc(48px + env(safe-area-inset-bottom))}
+.abin h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+.abin h2{margin:32px 0 0;font-size:21px}
+.abin p{line-height:1.6;max-width:65ch}
+.abgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.abgrid .sheet{margin-top:0}.abgrid p{margin:6px 0 0;font-size:14.5px}
+.abco{margin:0;display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:12px 16px}
+.abco dt{color:var(--mut);font-size:14px}.abco dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.abgrid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+@media(max-width:560px){.abco{grid-template-columns:1fr;gap:2px}.abco dd{margin-bottom:12px}.abco dd:last-child{margin-bottom:0}}
+.abco a,#foot a,.abin p a{color:inherit;text-underline-offset:3px}
 </style>
 <script src="config.js"></script>
 </head>
@@ -533,7 +550,37 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
 
 <section id="vAdmin" class="admin" hidden></section>
 
-<footer id="foot"><span>NeighborBee — hyperlocal task marketplace</span><span>Payments are made directly by UPI: 90% to the worker, 10% NeighborBee.</span></footer>
+<section id="vAbout" class="about" role="dialog" aria-modal="true" aria-labelledby="abTitle" hidden>
+  <div class="abtop"><button type="button" id="abBack">← Back</button><b>About us</b></div>
+  <div class="abin">
+    <h1 id="abTitle">Small tasks, done by people nearby.</h1>
+    <p>NeighborBee connects people who need a hand with neighbours who have the time to help. Post a short task such as packing, plant care, event setup or an errand, choose someone close by, and pay once the work is done. If you'd rather earn, switch to Earn and apply for tasks around you.</p>
+    <h2>How it works</h2>
+    <div class="abgrid">
+      <div class="sheet"><b>1. Post a task</b><p class="mut">Say what you need, when, and what you'll pay.</p></div>
+      <div class="sheet"><b>2. Choose a neighbour</b><p class="mut">Compare the people who apply, agree the details in chat and book.</p></div>
+      <div class="sheet"><b>3. Pay after the work</b><p class="mut">Pay by UPI: 90% goes to the worker and 10% to NeighborBee.</p></div>
+    </div>
+    <h2>How we keep it safe</h2>
+    <div class="abgrid two">
+      <div class="sheet"><b>ID checks</b><p class="mut">People who pass our ID check carry a Verified badge.</p></div>
+      <div class="sheet"><b>Private addresses</b><p class="mut">Your exact address is shown only to the worker you book.</p></div>
+      <div class="sheet"><b>Start code</b><p class="mut">Work starts when you give the worker a 4-digit code.</p></div>
+      <div class="sheet"><b>Help with disputes</b><p class="mut">Report a problem with a task and our team will review it.</p></div>
+    </div>
+    <h2>Company details</h2>
+    <div class="sheet"><dl class="abco">
+      <dt>Company name</dt><dd>NeighborBee Private Limited</dd>
+      <dt>CIN</dt><dd>U62011KL2026PTC108935</dd>
+      <dt>Incorporated</dt><dd>15 December 2026, India</dd>
+      <dt>Registered office</dt><dd>Nandhanam Shopping Complex, 9 536, Palakkad, Kerala 678631</dd>
+      <dt>Email</dt><dd><a href="mailto:neighbourbee@neighborbee.in">neighbourbee@neighborbee.in</a></dd>
+      <dt>Website</dt><dd><a href="https://neighborbee.in">neighborbee.in</a></dd>
+    </dl></div>
+  </div>
+</section>
+
+<footer id="foot"><span>NeighborBee — hyperlocal task marketplace · <a href="#about" data-about>About us</a></span><span>Payments are made directly by UPI: 90% to the worker, 10% NeighborBee.</span></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button class="beefab" id="beeFab" type="button" hidden aria-haspopup="dialog"><span class="e" aria-hidden="true">🐝</span> Help</button>
 <div class="beechat" id="beeChat" role="dialog" aria-modal="false" aria-labelledby="beeTitle" hidden>
@@ -578,6 +625,7 @@ const CFG=window.NB_CONFIG||{};
 if(!CFG.url||!CFG.anonKey||!window.supabase){show('vSetup');}
 else{
 let KYC_RETURN=/[?&]kyc=return/.test(location.search);
+window.NB_ABOUT=location.hash==='#about';
 const RECOVERY_LINK=/type=recovery/.test(location.hash),LINK_ERR=/error_description=([^&]+)/.exec(location.hash);
 const sb=window.supabase.createClient(CFG.url,CFG.anonKey);
 const FRESH=()=>({track:{},codes:{},startst:{},dl:null,contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],ustats:{},
@@ -628,7 +676,7 @@ $('resetForm').addEventListener('submit',async e=>{
  const {data}=await sb.auth.getSession();S.user=null;onSession(data.session);
 });
 $('toAdmin').onclick=()=>authView(true);$('toUser').onclick=()=>authView(false);
-window.addEventListener('hashchange',()=>{if(!S.user)authView(location.hash==='#admin')});
+window.addEventListener('hashchange',e=>{if(/#about$/.test(e.oldURL)||/#about$/.test(e.newURL))return;if(!S.user)authView(location.hash==='#admin')});
 $('adminForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('adBtn');btn.disabled=true;$('adErr').textContent='';adminLogin=true;
  const {error}=await sb.auth.signInWithPassword({email:$('adEmail').value.trim(),password:$('adPass').value});
@@ -1217,6 +1265,7 @@ function meView(){
   <label class="f" for="eBio">About you (optional)</label><textarea class="i" id="eBio" maxlength="300">${esc(p.bio||'')}</textarea>
   <p class="err" id="editErr"></p><button class="btn ghost" type="submit">Save profile</button></form>
  <div class="sheet" id="sec-pay"><b>Transactions</b>${myL.length?myL.map(l=>{const j=S.jobs.find(x=>x.id===l.job_id);return `<div class="contact" style="display:block;cursor:pointer" data-open="${l.job_id}"><div style="display:flex;justify-content:space-between;gap:8px"><span>${l.payee_id===S.user.id?'Received for':l.kind==='platform_commission'?'Commission for':'Paid for'} “${esc(j?.title||'Task #'+l.job_id)}”</span><b>${rs(l.amount)}</b></div>${st(LED_ST,l.status)} <span class="mut sm">${dt(l.created_at)}</span></div>`}).join(''):'<p class="mut sm">No transactions yet.</p>'}</div>
+ <button class="btn ghost" type="button" data-about style="margin-top:12px">About NeighborBee</button>
  <div class="sheet" id="sec-help"><b>Help &amp; support</b>
   <button class="btn" type="button" data-bee style="margin-top:10px">🐝 Chat with Bee — instant answers</button><p class="mut sm" style="margin:8px 0 0">Or write to our team:</p>
   <form id="supportForm"><label class="f" for="spSubj">Subject</label><input class="i" id="spSubj" required minlength="3" maxlength="120"><label class="f" for="spMsg">Message</label><textarea class="i" id="spMsg" required minlength="5" maxlength="2000"></textarea><div class="btns"><button class="btn ghost" type="submit">Send to support</button></div></form>
@@ -1625,6 +1674,17 @@ $('vAdmin').addEventListener('click',async e=>{
 /* ---------- install (PWA) ---------- */
 let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+/* ---------- about page (#about): opens over any screen, signed in or not ---------- */
+let abFrom=null,abPushed=false;
+function aboutShow(on){if($('vAbout').hidden===!on)return;$('vAbout').hidden=!on;document.documentElement.style.overflow=on?'hidden':'';
+ if(on){abFrom=document.activeElement;$('vAbout').scrollTop=0;$('abBack').focus()}else{abPushed=false;if(abFrom&&abFrom.isConnected)abFrom.focus()}}
+function aboutClose(){if(abPushed){history.back();return}if(location.hash==='#about')history.replaceState(null,'',location.pathname+location.search);aboutShow(false)}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-about]');if(!a)return;e.preventDefault();history.pushState(null,'','#about');aboutShow(true);abPushed=true});
+$('abBack').addEventListener('click',aboutClose);
+document.addEventListener('keydown',e=>{if($('vAbout').hidden)return;if(e.key==='Escape')aboutClose();
+ if(e.key==='Tab'){const f=[...$('vAbout').querySelectorAll('a,button')],i=f.indexOf(document.activeElement),n=(i+(e.shiftKey?-1:1)+f.length)%f.length;e.preventDefault();f[n].focus()}});
+window.addEventListener('popstate',()=>aboutShow(location.hash==='#about'));
+if(window.NB_ABOUT)aboutShow(true);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});
 $('installBtn').addEventListener('click',async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').hidden=true}else toast('On iPhone: tap Share, then “Add to Home Screen”')});
 window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
