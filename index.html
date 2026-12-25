@@ -431,6 +431,8 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
 .abco dt{color:var(--mut);font-size:14px}.abco dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 .abgrid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 @media(max-width:560px){.abco{grid-template-columns:1fr;gap:2px}.abco dd{margin-bottom:12px}.abco dd:last-child{margin-bottom:0}}
+.ablink{display:block;margin:22px auto 0;border:0;background:none;color:var(--mut);font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:6px 14px}
+@media(max-width:1100px){#aboutBtn{display:none}}
 .abco a,#foot a,.abin p a{color:inherit;text-underline-offset:3px}
 </style>
 <script src="config.js"></script>
@@ -442,6 +444,7 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
   <span class="sp"></span>
   <div class="role" id="roleSw" role="group" aria-label="Mode" hidden><button type="button" data-role="poster" aria-pressed="true">Hire</button><button type="button" data-role="worker" aria-pressed="false">Earn</button></div>
   <button class="chip wal hide-s" id="earnChip" type="button" hidden>₹0</button>
+  <button class="chip" id="aboutBtn" type="button" data-about>About us</button>
   <button class="chip d" id="adminBtn" type="button" hidden>Admin</button>
   <button class="chip y" id="installBtn" type="button" hidden>Install app</button>
   <button class="chip hide-s" id="signOutBtn" type="button" hidden>Sign out</button>
@@ -980,6 +983,7 @@ function renderPanel(){
  else if(S.tab==='mywork')h+=myWorkView();
  else if(S.tab==='earn')h+=earnView();
  else if(S.tab==='me')h+=meView();
+ if(!S.detail&&S.tab!=='me')h+='<button class="ablink" type="button" data-about>About us</button>';
  $('body').innerHTML=h;
  if(S.detail)renderChatBox(S.detail,true);
  if(keep==='q'&&$('q')){const q=$('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
