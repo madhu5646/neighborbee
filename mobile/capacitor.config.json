@@ -1,0 +1,41 @@
+{
+  "appId": "in.neighborbee.app",
+  "appName": "NeighborBee",
+  "webDir": "www",
+  "server": {
+    "url": "https://neighborbee.in",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "neighborbee.in",
+      "*.neighborbee.in",
+      "*.cashfree.com",
+      "cashfree.com",
+      "*.digilocker.gov.in",
+      "digilocker.gov.in",
+      "*.digitallocker.gov.in",
+      "*.uidai.gov.in"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#FBF8F1"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FBF8F1",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#FFF6D6",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "LIGHT",
+      "backgroundColor": "#FFC531"
+    }
+  }
+}
