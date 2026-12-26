@@ -486,6 +486,7 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
       </form>
       <button class="linkbtn" type="button" id="toForgot" data-forgot>Forgot password?</button>
       <button class="linkbtn" type="button" id="toAdmin" style="margin-top:2px">🔒 Admin login</button>
+      <p class="mut sm" style="margin-top:10px">By continuing you agree to our <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a>.</p>
     </div>
     <div class="card" id="forgotAuth" hidden>
       <h2>Reset your password</h2>
@@ -1352,7 +1353,13 @@ function meView(){
   ${S.support.map(r=>{const op=S.tkOpen===r.id,ms=(S.tmsgs||[]).filter(m=>m.ticket_id===r.id);return `<div class="contact" style="display:block"><button type="button" class="tkrow" data-act="tkuser" data-id="${r.id}" aria-expanded="${op}"><span><b>#${r.id} · ${esc(r.subject)}</b><span class="mut sm">Updated ${dt(r.updated_at)}</span></span>${st(UTK,r.status)}</button>
   ${op?`<div class="thr"><div class="tm me">${esc(r.message)}<small>You · ${dt(r.created_at)}</small></div>${ms.map(m=>`<div class="tm ${m.from_staff?'':'me'} ${m.kind==='resolution'?'res':''}">${m.kind==='resolution'?'<b>✅ Resolved</b>\n':''}${esc(m.body)}<small>${m.from_staff?'NeighborBee support':'You'} · ${dt(m.created_at)}</small></div>`).join('')}</div>
   ${r.status==='closed'?'<p class="mut sm">This ticket is closed. Send a new message above if you still need help.</p>':`<form class="tkuf" data-tk="${r.id}"><label class="f" for="tku-${r.id}">${r.status==='resolved'?'Still not fixed? Reply to reopen':'Reply to support'}</label><textarea class="i" id="tku-${r.id}" maxlength="2000" required></textarea><div class="btns"><button class="btn ghost sm" type="submit">${r.status==='resolved'?'Reopen ticket':'Send reply'}</button></div></form>`}`:''}</div>`}).join('')}</div>
- <div class="btns"><button class="btn ghost" data-act="signout">Sign out</button></div>`;
+ <div class="btns"><button class="btn ghost" data-act="signout">Sign out</button></div>
+ <p class="mut sm" style="margin:14px 2px 4px"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms of use</a></p>
+ <details class="sheet" id="sec-delete" style="margin-top:10px"><summary><b>Delete my account</b></summary>
+  <p class="mut sm" style="margin:6px 0">This permanently removes your profile details, phone, UPI ID, payout details and KYC documents, and signs you out everywhere. Tasks you took part in stay in the other person's history as “Deleted user”. You can't delete while a booking or payment is still in progress.</p>
+  <label class="f" for="delConfirm">Type DELETE to confirm</label><input class="i" id="delConfirm" autocomplete="off" autocapitalize="characters">
+  <p class="err" id="delErr" role="alert"></p>
+  <div class="btns"><button class="btn red" data-act="deleteaccount">Delete my account</button></div></details>`;
 }
 
 /* ---------- payments ---------- */
@@ -1392,6 +1399,10 @@ document.addEventListener('click',async e=>{
   case 'edit':S.editing=id;renderPanel();return;
   case 'canceledit':S.editing=null;renderPanel();return;
   case 'signout':sb.auth.signOut();return;
+  case 'deleteaccount':{const err=$('delErr');err.textContent='';if(($('delConfirm').value||'').trim().toUpperCase()!=='DELETE'){err.textContent='Type DELETE to confirm';return}
+   a.disabled=true;const {data,error}=await sb.functions.invoke('account',{body:{action:'delete'}});a.disabled=false;
+   if(error){err.textContent=await fnErr(error);return}
+   await sb.auth.signOut();toast(data?.warning||'Your account has been deleted.');return}
   case 'tripstart':tripStart(id);return;
   case 'dlstart':dlStart(a);return;
   case 'dlcheck':dlCheck(false);return;
@@ -1781,7 +1792,9 @@ $('vAdmin').addEventListener('click',async e=>{
 
 /* ---------- install (PWA) ---------- */
 let deferred=null;
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const nativeApp=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const standalone=nativeApp||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(nativeApp)document.documentElement.classList.add('native-app');
 /* ---------- about page (#about): opens over any screen, signed in or not ---------- */
 let abFrom=null,abPushed=false;
 function aboutShow(on){if($('vAbout').hidden===!on)return;$('vAbout').hidden=!on;document.documentElement.style.overflow=on?'hidden':'';
@@ -1793,7 +1806,7 @@ document.addEventListener('keydown',e=>{if($('vAbout').hidden)return;if(e.key===
  if(e.key==='Tab'){const f=[...$('vAbout').querySelectorAll('a,button')],i=f.indexOf(document.activeElement),n=(i+(e.shiftKey?-1:1)+f.length)%f.length;e.preventDefault();f[n].focus()}});
 window.addEventListener('popstate',()=>aboutShow(location.hash==='#about'));
 if(window.NB_ABOUT)aboutShow(true);
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('installBtn').hidden=false});
 $('installBtn').addEventListener('click',async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').hidden=true}else toast('On iPhone: tap Share, then “Add to Home Screen”')});
 window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('installBtn').hidden=false;
