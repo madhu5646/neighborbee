@@ -562,7 +562,7 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
     <div class="abgrid">
       <div class="sheet"><b>1. Post a task</b><p class="mut">Say what you need, when, and what you'll pay.</p></div>
       <div class="sheet"><b>2. Choose a neighbour</b><p class="mut">Compare the people who apply, agree the details in chat and book.</p></div>
-      <div class="sheet"><b>3. Pay after the work</b><p class="mut">Pay by UPI: 90% goes to the worker and 10% to NeighborBee.</p></div>
+      <div class="sheet"><b>3. Pay safely</b><p class="mut">The poster pays when the booking is confirmed. NeighborBee holds the money and releases 90% to the worker once the poster confirms the work is done; 10% is the NeighborBee fee. Cancel before the work starts for a full refund.</p></div>
     </div>
     <h2>How we keep it safe</h2>
     <div class="abgrid two">
@@ -628,10 +628,11 @@ const CFG=window.NB_CONFIG||{};
 if(!CFG.url||!CFG.anonKey||!window.supabase){show('vSetup');}
 else{
 let KYC_RETURN=/[?&]kyc=return/.test(location.search);
+let PAY_RETURN=/[?&]pay=return/.test(location.search)?new URLSearchParams(location.search).get('order_id'):null;
 window.NB_ABOUT=location.hash==='#about';
 const RECOVERY_LINK=/type=recovery/.test(location.hash),LINK_ERR=/error_description=([^&]+)/.exec(location.hash);
 const sb=window.supabase.createClient(CFG.url,CFG.anonKey);
-const FRESH=()=>({track:{},codes:{},startst:{},dl:null,contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],ustats:{},
+const FRESH=()=>({payments:[],payout:null,track:{},codes:{},startst:{},dl:null,contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],ustats:{},
   cats:[],settings:{},detail:null,chat:{},events:{},pick:null,editing:null,selecting:null,admin:{tab:'overview',users:[],data:{}},prevStatus:{}});
 const S=Object.assign(FRESH(),{user:null,profile:null,role:ls.get('nb-role','poster'),tab:null,view:'app',pos:ls.get('nb-pos',DEFAULT_POS),
   radius:ls.get('nb-radius',5),locality:'',matchBy:'near',q:'',cat:'all'});
@@ -737,7 +738,7 @@ function startApp(){
  setTimeout(()=>map.invalidateSize(),60);
  locate(false);loadAll();
  if(!channel){channel=sb.channel('nb-live');channel.on('postgres_changes',{event:'*',schema:'public',table:'job_tracking'},p=>{const r=p.new&&p.new.job_id?p.new:null;if(r){S.track[r.job_id]=r;trackRefresh(r.job_id)}});
-  ['jobs','job_applications','bookings','messages','ledger','disputes','job_start_codes'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(t==='messages'&&S.detail&&p.new?.job_id===S.detail)loadChat(S.detail);clearTimeout(loadAll.t);loadAll.t=setTimeout(loadAll,400)}));channel.subscribe()}
+  ['jobs','job_applications','bookings','messages','ledger','disputes','job_start_codes','payments','payout_accounts'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(t==='messages'&&S.detail&&p.new?.job_id===S.detail)loadChat(S.detail);clearTimeout(loadAll.t);loadAll.t=setTimeout(loadAll,400)}));channel.subscribe()}
 }
 function setView(v){if(v==='admin'&&!isAdmin())v='app';S.view=v;show(v==='admin'?'vAdmin':'vApp');try{history.replaceState(null,'',v==='admin'?'#admin':location.pathname+location.search)}catch(e){}$('foot').hidden=true;$('adminBtn').textContent=v==='admin'?'Back to app':'Admin';if(v==='admin')loadAdmin();else setTimeout(()=>map&&map.invalidateSize(),60)}
 $('adminBtn').onclick=()=>setView(S.view==='admin'?'app':'admin');
@@ -772,8 +773,73 @@ async function dlCheck(fromReturn){
  await loadAll();if(fromReturn){goTab('me');setTimeout(()=>$('sec-trust')?.scrollIntoView({block:'start'}),100)}
 }
 
+/* ---------- online payment (Cashfree, held until completion) ---------- */
+const gwOn=()=>S.settings.payments_mode==='gateway';
+const payOf=id=>S.payments.filter(p=>p.job_id===id).sort((a,b)=>b.id-a.id);
+const livePay=id=>payOf(id).find(p=>['paid','release_due','released','refund_due','refunded'].includes(p.status));
+const funded=id=>payOf(id).some(p=>['paid','release_due','released'].includes(p.status));
+function payReq(j){if(payOf(j.id).length)return true;const b=S.bookings[j.id];if(!gwOn()||!b||!['booked','done','completed'].includes(j.status))return false;const since=S.settings.gateway_since;return !since||new Date(b.worker_confirmed_at||b.created_at)>=new Date(since)}
+const unpaid=j=>j.status==='booked'&&payReq(j)&&!funded(j.id);
+async function payFn(body){const {data,error}=await sb.functions.invoke('payments',{body});if(error)return {error:await fnErr(error)};return data||{}}
+let CFJS=null;
+function cfLoad(){return CFJS||(CFJS=new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://sdk.cashfree.com/js/v3/cashfree.js';x.onload=()=>window.Cashfree?ok(window.Cashfree):no(new Error('Cashfree checkout did not load'));x.onerror=()=>{CFJS=null;no(new Error('Could not load the payment page. Check your connection and try again.'))};document.head.appendChild(x)}))}
+async function payNow(id,btn){
+ if(btn)btn.disabled=true;
+ try{const [cf,d]=await Promise.all([cfLoad(),payFn({action:'create_order',job_id:id})]);
+  if(d.error){toast(d.error);return}
+  ls.set('nb-payjob',id);
+  await cf({mode:d.env==='production'?'production':'sandbox'}).checkout({paymentSessionId:d.payment_session_id,redirectTarget:'_self'});
+ }catch(e){toast(e.message||String(e))}finally{if(btn)btn.disabled=false}
+}
+async function payVerify(orderId){
+ const d=await payFn({action:'verify',order_id:orderId});
+ if(d.error){toast(d.error)}
+ else toast(d.status==='paid'||d.status==='release_due'||d.status==='released'?'✅ Payment received. NeighborBee holds it until you confirm the work is done.':d.status==='refund_due'||d.status==='refunded'?'This booking had already ended, so your payment is being refunded.':'Payment was not completed. You can try again from the task.');
+ await loadAll();const jid=d.job_id||ls.get('nb-payjob',null);if(jid&&S.jobs.some(j=>j.id===jid))openDetail(jid);
+}
+function payHtml(j,poster){
+ if(!payReq(j)||!['booked','done','completed','cancelled'].includes(j.status))return '';
+ const b=S.bookings[j.id]||{},p=livePay(j.id),last=payOf(j.id)[0],other=pname(poster?j.worker_id:j.poster_id);
+ const fee=Number(p?p.amount:b.agreed_fee),wk=Number(p?p.worker_amount:b.worker_amount),fe=fee-wk;
+ if(!p){
+  if(j.status!=='booked')return '';
+  if(poster){const started=S.codes[j.id]&&S.codes[j.id].verified_at;
+   return `<div class="sheet hl"><b>💳 Pay ${rs(fee)} to secure the booking</b>
+   <p class="mut sm" style="margin:4px 0 0">Pay by UPI through Cashfree. NeighborBee holds the money and releases ${rs(wk)} to ${other} only after you confirm the work is done. Cancel before the work starts and you get a full refund.</p>
+   ${last&&last.status==='created'&&last.message?`<p class="sm warn" style="margin:6px 0 0">Last attempt: ${esc(last.message)}</p>`:''}
+   <div class="btns"><button class="btn go" data-act="gwpay" data-id="${j.id}">Pay ${rs(fee)} securely</button></div>
+   ${started?'':`<details style="margin-top:8px"><summary class="sm">Cancel this booking</summary><label class="f" for="gwWhy">Reason (optional)</label><input class="i" id="gwWhy" maxlength="200"><div class="btns"><button class="btn red sm" data-act="gwcancel" data-id="${j.id}">Cancel booking</button></div></details>`}</div>`}
+  return `<div class="sheet"><b>⏳ Waiting for ${other} to pay</b><p class="mut sm" style="margin:4px 0 0">${other} pays ${rs(fee)} through NeighborBee before the work starts. You'll see “Payment secured” here — please don't travel before that.</p></div>`;
+ }
+ const po=S.payout,dest=po?`your ${po.method==='upi'?'UPI ID':'bank account'} ${esc(po.display)}`:'your payout account';
+ if(p.status==='paid'){const started=S.codes[j.id]&&S.codes[j.id].verified_at;
+  return `<div class="sheet"><b>🔒 ${rs(fee)} paid · held by NeighborBee</b><p class="mut sm" style="margin:4px 0 0">${poster?`Released to ${other} (${rs(wk)}) when you confirm the work is done.`:`Payment secured. ${rs(wk)} goes to ${dest} when ${other} confirms the work is done.`} Paid ${dt(p.paid_at)}${p.payment_method?' by '+esc(p.payment_method.replace(/_/g,' ')):''}.</p>
+  ${poster&&j.status==='booked'&&!started?`<details style="margin-top:8px"><summary class="sm">Cancel and get a full refund</summary><label class="f" for="gwWhy">Reason (optional)</label><input class="i" id="gwWhy" maxlength="200"><div class="btns"><button class="btn red sm" data-act="gwcancel" data-id="${j.id}">Cancel &amp; refund ${rs(fee)}</button></div></details>`:''}</div>`}
+ if(p.status==='release_due')return `<div class="sheet"><b>⏩ Releasing ${rs(wk)} to ${poster?other:'you'}</b><p class="mut sm" style="margin:4px 0 0">This usually takes a few minutes.${p.message&&p.attempts?' <span class="warn">'+esc(p.message)+'</span>':''}</p></div>`;
+ if(p.status==='released')return `<div class="sheet"><b>✅ ${rs(wk)} released to ${poster?other:'you'}</b><p class="mut sm" style="margin:4px 0 0">${dt(p.released_at)} · ${poster?`You paid ${rs(fee)}: ${rs(wk)} to ${other}, ${rs(fe)} NeighborBee fee.`:`Sent to ${dest}; it reaches you with the next settlement.`}</p></div>`;
+ if(p.status==='refund_due'||p.status==='refunded')return `<div class="sheet"><b>↩️ ${poster?'Refund':'Payment refunded to the poster'}${poster?' of '+rs(fee):''}</b><p class="mut sm" style="margin:4px 0 0">${p.status==='refunded'?esc(p.message||'Refund started'):'Refund queued — it starts within a few minutes.'}${poster?' Refunds reach your original payment method in 5–7 working days.':''}</p></div>`;
+ return '';
+}
+function payoutHtml(){
+ if(!gwOn())return '';
+ const a=S.payout,form=`<form id="payoutForm" style="margin-top:8px">
+  <div class="seg" role="group" aria-label="Payout method"><label><input type="radio" name="poM" value="upi" ${!a||a.method==='upi'?'checked':''}> UPI ID</label> <label><input type="radio" name="poM" value="bank" ${a&&a.method==='bank'?'checked':''}> Bank account</label></div>
+  <div id="poUpi"><label class="f" for="poVpa">UPI ID</label><input class="i" id="poVpa" placeholder="name@okhdfc" autocapitalize="off" autocomplete="off" value="${esc(S.mine.upi||'')}"></div>
+  <div id="poBank" hidden><label class="f" for="poAcc">Account number</label><input class="i" id="poAcc" inputmode="numeric" autocomplete="off"><label class="f" for="poIfsc">IFSC</label><input class="i" id="poIfsc" placeholder="HDFC0001234" autocapitalize="characters" autocomplete="off"></div>
+  <label class="f" for="poName">Account holder name</label><input class="i" id="poName" value="${esc(a?.account_holder||S.profile.full_name||'')}" required>
+  <label class="f" for="poPan">PAN (optional)</label><input class="i" id="poPan" placeholder="ABCDE1234F" autocapitalize="characters" autocomplete="off" maxlength="10">
+  <p class="err" id="poErr" role="alert"></p><div class="btns"><button class="btn dark" type="submit">Save payout details</button></div>
+  <p class="mut sm" style="margin:6px 0 0">Cashfree checks the account before your first payout. We store only a masked copy.</p></form>`;
+ if(!a)return `<div class="sheet hl" id="sec-payout"><b>🏦 Payout details</b><p class="mut sm" style="margin:4px 0 0">Add a UPI ID or bank account to receive your ${100-pct()}% share. You need this before you can confirm a booking.</p>${form}</div>`;
+ const tag=a.status==='active'?'<span class="status s-completed">Active</span>':a.status==='pending'?'<span class="status s-selected">Verifying</span>':'<span class="status s-cancelled">Failed</span>';
+ return `<div class="sheet ${a.status==='active'?'':'hl'}" id="sec-payout"><b>🏦 Payouts go to</b> ${tag}<p style="margin:4px 0 0"><b>${a.method==='upi'?'UPI':'Bank'}</b> · ${esc(a.display)} · ${esc(a.account_holder)}</p>${a.message?`<p class="mut sm" style="margin:4px 0 0">${esc(a.message)}</p>`:''}
+  ${a.status==='pending'?`<div class="btns"><button class="btn ghost sm" data-act="gwcheckpo">Check status</button></div>`:''}
+  <details style="margin-top:8px" ${a.status==='failed'?'open':''}><summary class="sm">Change payout details</summary>${form}</details></div>`;
+}
+
 /* ---------- start-work code ---------- */
 function startHtml(j,poster){
+ if(unpaid(j))return '';
  const other=pname(poster?j.worker_id:j.poster_id);
  if(poster){const c=S.codes[j.id];if(!c)return '';
   if(c.verified_at)return `<div class="sheet"><b>✅ Work started</b><p class="mut sm" style="margin:4px 0 0">${other} entered your start code at ${dt(c.verified_at)}.</p></div>`;
@@ -892,10 +958,13 @@ async function loadAll(){
   sb.from('profiles').select('*').eq('id',uid).maybeSingle(),
   sb.from('job_tracking').select('*'),
   sb.from('kyc_digilocker').select('id,status,message,aadhaar_last4,created_at').eq('user_id',uid).order('id',{ascending:false}).limit(1),
-  sb.from('job_start_codes').select('*')]);
+  sb.from('job_start_codes').select('*'),
+  sb.from('payments').select('*').order('id',{ascending:false}),
+  sb.from('payout_accounts').select('*').eq('user_id',uid).maybeSingle()]);
  if(!S.user||S.user.id!==uid)return;
  const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);return}
- const [jr,pr,ar,br,lr,rr,st,mc,cr,cat,set,ky,ds,sp,me,trk,dlr,codes]=r.map(x=>x.data);
+ const [jr,pr,ar,br,lr,rr,st,mc,cr,cat,set,ky,ds,sp,me,trk,dlr,codes,pays,pout]=r.map(x=>x.data);
+ S.payments=pays||[];S.payout=pout||null;
  S.track=Object.fromEntries((trk||[]).map(t=>[t.job_id,t]));tripResume();
  S.dl=(dlr||[])[0]||null;S.codes=Object.fromEntries((codes||[]).map(c=>[c.job_id,c]));
  S.startst={};await Promise.all(jr.filter(j=>j.worker_id===uid&&j.status==='booked').map(async j=>{const x=await sb.rpc('start_code_status',{p_job:j.id});S.startst[j.id]=x.data||null}));
@@ -907,6 +976,7 @@ async function loadAll(){
  Object.assign(S,{jobs,exact:Object.fromEntries(pr.map(x=>[x.job_id,x])),apps:ar,bookings:Object.fromEntries(br.map(b=>[b.job_id,b])),ledger:lr,
   rated:new Set(rr.map(x=>x.job_id)),stats:(st||[])[0]||null,mine:mc||{},counts:Object.fromEntries((cr||[]).map(x=>[x.job_id,x.applicants])),
   cats:cat,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),kyc:ky,disputes:ds,support:sp,tmsgs,profile:me||S.profile});
+ if(PAY_RETURN){const o=PAY_RETURN;PAY_RETURN=null;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}setTimeout(()=>payVerify(o),50)}
  if(KYC_RETURN){KYC_RETURN=false;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}setTimeout(()=>dlCheck(true),50)}
  $('adminBtn').hidden=!isAdmin();
  const ids=new Set();jobs.forEach(j=>{ids.add(j.poster_id);if(j.worker_id)ids.add(j.worker_id)});ar.forEach(a=>ids.add(a.worker_id));
@@ -1007,7 +1077,7 @@ function openDetail(id){S.detail=id;S.editing=null;S.selecting=null;const j=S.jo
 function trackInfo(j){
  const uid=S.user.id,poster=j.poster_id===uid,n=S.counts[j.id]||0;
  const due=S.ledger.find(l=>l.job_id===j.id&&l.payer_id===uid&&l.status==='due');
- const toConfirm=S.ledger.find(l=>l.job_id===j.id&&l.payee_id===uid&&l.kind==='worker_payout'&&['due','paid'].includes(l.status));
+ const toConfirm=S.ledger.find(l=>l.job_id===j.id&&l.payee_id===uid&&l.kind==='worker_payout'&&['due','paid'].includes(l.status)&&!/Cashfree/.test(l.note||''));
  const other=poster?(j.worker_id?pname(j.worker_id):''):pname(j.poster_id);
  const p={open:12,selected:38,booked:62,done:85,completed:100}[j.status]||0;
  let h='Cancelled',s='',tone='';
@@ -1025,6 +1095,8 @@ function trackInfo(j){
   else if(j.status==='done'){h='Waiting for confirmation';s=`${other} will confirm and pay`}
   else if(j.status==='completed'){h=toConfirm?`Confirm you received ${rs(toConfirm.amount)}`:'Completed & paid';s=toConfirm?(toConfirm.status==='paid'?'Poster marked it paid':'Payment due from poster'):'Nice work!';tone=toConfirm?'act':'ok'}
  }
+ if(unpaid(j)){h=poster?`Pay ${rs((S.bookings[j.id]||{}).agreed_fee)} to secure the booking`:`Waiting for ${other} to pay`;s=poster?'Held safely until the work is done':"Don't travel until it's paid";tone=poster?'act':''}
+ else if(j.status==='completed'&&payReq(j)){const lp=livePay(j.id);if(lp&&lp.status==='release_due'){h=poster?'Completed · releasing payment':'Completed · payout on the way';s='Usually a few minutes';tone='go'}else if(lp&&lp.status==='released'){h=poster?'Completed & paid':`Paid ${rs(lp.worker_amount)}`;s=poster?'Payment released':'Sent to your payout account';tone='ok'}}
  return {h,s,p,tone};
 }
 function trackCard(j){const t=trackInfo(j);return `<button class="track ${t.tone}" data-open="${j.id}"><span class="tic c-${tintIdx(j.category)}">${cemo(j.category)}</span><span class="tx"><b>${t.h}</b><small>${esc(j.title)}${t.s?' · '+t.s:''}</small></span><span class="go">${ico('chev')}</span><span class="bar"><i style="width:${t.p}%"></i></span></button>`}
@@ -1042,7 +1114,7 @@ function homeView(){
   <div class="cats">${S.cats.filter(c=>c.active).map(c=>`<button class="cat c-${tintIdx(c.key)}" data-quick="${esc(c.key)}"><span class="e">${cemo(c.key)}</span><b>${esc(cshort(c.key))}</b></button>`).join('')}</div>
   ${again.length?`<h3 class="sec">Post again</h3><div class="hscroll">${again.map(j=>`<button class="againc" data-again="${j.id}"><span class="e">${cemo(j.category)}</span><b>${esc(j.title)}</b><small>${rs(j.pay)} · ${esc(j.area)}</small><span class="btn sm">Repeat</span></button>`).join('')}</div>`:''}
   <h3 class="sec">How it works</h3>
-  <div class="how"><div><span>1</span><b>Post</b><small>Describe the task and set a payout</small></div><div><span>2</span><b>Pick</b><small>Neighbours apply — choose by rating &amp; KYC</small></div><div><span>3</span><b>Pay by UPI</b><small>After the work — ${100-pct()}% goes to your helper</small></div></div>`;
+  <div class="how"><div><span>1</span><b>Post</b><small>Describe the task and set a payout</small></div><div><span>2</span><b>Pick</b><small>Neighbours apply — choose by rating &amp; KYC</small></div><div><span>3</span><b>${gwOn()?'Pay safely':'Pay by UPI'}</b><small>${gwOn()?`Held until the work is done — ${100-pct()}% goes to your helper`:`After the work — ${100-pct()}% goes to your helper`}</small></div></div>`;
 }
 function catOptions(sel){return S.cats.filter(c=>c.active||c.key===sel)}
 function splitBox(fee){const s=split(fee||0);return `<div class="split" id="splitBox"><span>Task payout</span><b>${rs(fee||0)}</b><span>Your helper receives (${100-pct()}%)</span><b>${rs(s.worker)}</b><span>NeighborBee commission (${pct()}%)</span><b>${rs(s.commission)}</b></div>`}
@@ -1139,8 +1211,9 @@ function earnView(){
  const pend=mine.filter(l=>['due','paid'].includes(l.status)),hist=mine.filter(l=>!['due','paid'].includes(l.status));
  const J=id=>S.jobs.find(j=>j.id===id);
  return `<div class="earnhero"><small>Total earned</small><div class="big">${rs(s.earned)}</div><div class="eh-row"><span><b>${rs(s.pending)}</b> pending</span><span><b>${s.jobs_done||0}</b> task${s.jobs_done==1?'':'s'} done</span><span><b>${s.rating?s.rating+' ★':'—'}</b> rating</span></div></div>
- <p class="mut sm" style="margin:12px 2px 0">You keep ${100-pct()}% of every task. Posters pay you directly by UPI${S.mine.upi?` to <b>${esc(S.mine.upi)}</b>`:''}.</p>
- ${!S.mine.upi?`<button class="nudge" type="button" data-tab="me">${ico('wallet')}<span><b>Add your UPI ID</b><small>So posters can pay you in one tap</small></span>${ico('chev')}</button>`:''}
+ <p class="mut sm" style="margin:12px 2px 0">You keep ${100-pct()}% of every task. ${gwOn()?'Posters pay securely through NeighborBee and your share is sent to your payout account when they confirm the work.':`Posters pay you directly by UPI${S.mine.upi?` to <b>${esc(S.mine.upi)}</b>`:''}.`}</p>
+ ${payoutHtml()}
+ ${!gwOn()&&!S.mine.upi?`<button class="nudge" type="button" data-tab="me">${ico('wallet')}<span><b>Add your UPI ID</b><small>So posters can pay you in one tap</small></span>${ico('chev')}</button>`:''}
  <h3 class="sec">Payouts to confirm</h3>${pend.length?pend.map(l=>{const j=J(l.job_id);return `<div class="sheet" style="margin-top:8px"><b data-open="${l.job_id}" style="cursor:pointer">${cemo(j?.category)} ${esc(j?.title||'Task #'+l.job_id)}</b>${ledgerRow(l,j)}</div>`}).join(''):'<div class="empty">No payouts waiting.</div>'}
  ${hist.length?`<h3 class="sec">History</h3><div class="list">${hist.map(l=>{const j=J(l.job_id);return `<button class="job" data-open="${l.job_id}"><span class="ic c-${tintIdx(j?.category)}">${cemo(j?.category)}</span><span><span class="t">${esc(j?.title||'Task #'+l.job_id)}</span><span class="m">${dt(l.paid_at||l.created_at)}</span></span><span class="pay" style="color:var(--ok)">+${rs(l.amount)}</span></button>`}).join('')}</div>`:''}`;
 }
@@ -1170,7 +1243,7 @@ function detailView(id){
  if(x&&(poster||['selected','booked','done','completed'].includes(j.status)))h+=`<div class="contact" style="display:block"><span class="mut sm">Exact location${poster?' (shown only to your selected worker)':''}</span><br><b>${x.address?esc(x.address)+', ':''}${esc(j.area)}</b>${!poster?` · ${dtxt(j)} away<div class="btns"><a class="btn go" href="${esc(dirLink(j))}" target="_blank" rel="noopener">${ico('nav')} Get directions</a><button class="btn ghost" data-act="showmap" data-id="${id}">Show on map</button></div>`:''}</div>`;
  else if(!poster&&j.status==='open')h+=`<p class="mut sm" style="margin:10px 0 0">🔒 Only the locality is shown now. The exact address and directions are shared if you're selected.</p>`;
  h+=`</div>`;
- if(j.status==='booked'&&(poster||worker))h+=`<div class="sheet trip ${(S.track[id]||{}).status==='enroute'?'live':''}" id="trk-${id}">${tripHtml(j,poster)}</div>`;
+ if(j.status==='booked'&&(poster||worker)&&!unpaid(j))h+=`<div class="sheet trip ${(S.track[id]||{}).status==='enroute'?'live':''}" id="trk-${id}">${tripHtml(j,poster)}</div>`;
  if(poster&&j.status==='open'){
   const apps=S.apps.filter(a=>a.job_id===id&&a.status==='pending');
   h+=`<div class="btns"><button class="btn ghost" data-act="edit" data-id="${id}">Edit task</button><button class="btn red" data-act="cancel" data-id="${id}">Cancel task</button></div>
@@ -1189,10 +1262,12 @@ function detailView(id){
    <div class="btns"><button class="btn ghost" type="submit">Update terms</button><button class="btn ghost" type="button" data-act="unselect" data-id="${id}">Choose someone else</button><button class="btn red" type="button" data-act="cancel" data-id="${id}">Cancel task</button></div></form>`;
   if(worker)h+=`<div class="sheet hl"><b>You've been selected!</b><p class="mut sm" style="margin:4px 0 0">Review the terms, ask questions in chat, then confirm. Confirming locks the booking.</p>
    <dl class="kv"><dt>Agreed scope</dt><dd>${esc(b.agreed_scope||'As described')}</dd><dt>Fee</dt><dd>${rs(b.agreed_fee)} · you receive ${rs(b.worker_amount)}</dd></dl>
+   ${gwOn()&&!(S.payout&&S.payout.status==='active')?`<p class="sm warn" style="margin:6px 0 0">Add your payout details (UPI ID or bank account) in Earnings before confirming. That's where your ${rs(b.worker_amount)} is sent.</p><div class="btns"><button class="btn dark" data-act="gopayout">Add payout details</button></div>`:gwOn()?`<p class="mut sm" style="margin:6px 0 0">${pname(j.poster_id)} pays NeighborBee after you confirm; you'll see “Payment secured” before you need to travel.</p>`:''}
    <div class="btns"><button class="btn go" data-act="confirmbooking" data-id="${id}" ${S.profile.suspended?'disabled':''}>Confirm booking</button><button class="btn ghost" data-act="declinebooking" data-id="${id}">Decline</button></div></div>`;
  }
  if(['booked','done','completed'].includes(j.status)&&b&&(poster||worker))h+=`<div class="sheet"><b>Booking</b> <span class="status s-booked">Locked</span><dl class="kv"><dt>${poster?'Worker':'Poster'}</dt><dd>${pname(poster?j.worker_id:j.poster_id)} ${vb(person(poster?j.worker_id:j.poster_id))}</dd><dt>Agreed scope</dt><dd>${esc(b.agreed_scope||'As described')}</dd><dt>Confirmed</dt><dd>${dt(b.worker_confirmed_at)}</dd>${b.completion_note?`<dt>Completion note</dt><dd>${esc(b.completion_note)}</dd>`:''}</dl>
   <div id="contact-${id}">${S.contacts?.[id]?contactRow(id,poster):`<div class="btns"><button class="btn ghost sm" data-act="contact" data-id="${id}">Show phone number</button></div>`}</div></div>`;
+ if((poster||worker))h+=payHtml(j,poster);
  if(j.status==='booked'&&(poster||worker))h+=startHtml(j,poster);
  if(j.status==='booked'&&worker&&!(S.startst[id]&&S.startst[id].required&&!S.startst[id].verified))h+=`<form class="sheet hl" id="completeForm" data-id="${id}"><b>Finished the work?</b><label class="f" for="cNote">Completion note (optional)</label><textarea class="i" id="cNote" maxlength="500" placeholder="What was done"></textarea><div class="btns"><button class="btn dark" type="submit">Submit completion</button></div></form>`;
  if(poster&&(j.status==='booked'||j.status==='done'))h+=`<div class="sheet ${j.status==='done'?'hl':''}"><b>${j.status==='done'?`${pname(j.worker_id)} submitted the task as completed`:'Task in progress'}</b><p class="mut sm" style="margin:4px 0 0">Confirming completes the task and opens your UPI app to pay ${rs(s.worker)} to the worker. NeighborBee's ${rs(s.commission)} is paid separately.</p><div class="btns"><button class="btn dark" data-act="confirmdone" data-id="${id}">Work done — confirm &amp; pay ${rs(s.worker)}</button></div></div>`;
@@ -1223,11 +1298,11 @@ function applicantCard(j,a){
 function ledgerRow(l,j){
  const uid=S.user.id,payer=l.payer_id===uid,payee=l.payee_id===uid,plat=l.kind==='platform_commission';
  const to=plat?'NeighborBee commission':`Worker payout → ${pname(l.payee_id)}`;
- let act='';
- if(payer&&l.status==='due'){
+ let act='';const gwp=/Cashfree/.test(l.note||'');
+ if(payer&&l.status==='due'&&!gwp){
   act=`<div class="btns">${plat&&!S.settings.platform_upi?'':`<button class="btn" data-act="payupi" data-entry="${l.id}">Pay ${rs(l.amount)} via UPI</button>`}<button class="btn ghost" data-act="markpaid" data-entry="${l.id}">I've paid</button></div>${plat&&!S.settings.platform_upi?'<p class="mut sm" style="margin:6px 0 0">NeighborBee will share its UPI ID for the commission soon.</p>':''}`;
  }
- if(payee&&!plat&&['due','paid'].includes(l.status))act=`<div class="btns"><button class="btn go" data-act="received" data-entry="${l.id}">I've received ${rs(l.amount)}</button></div>`;
+ if(payee&&!plat&&['due','paid'].includes(l.status)&&!gwp)act=`<div class="btns"><button class="btn go" data-act="received" data-entry="${l.id}">I've received ${rs(l.amount)}</button></div>`;
  return `<div class="contact" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span>${to}</span><b>${rs(l.amount)}</b></div>${st(LED_ST,l.status)} ${l.paid_at?`<span class="mut sm">paid ${dt(l.paid_at)}</span>`:''}${l.note?`<div class="mut sm">${esc(l.note)}</div>`:''}${act}</div>`;
 }
 function timeline(id){const ev=S.events[id];if(!ev)return '<li class="mut">Loading…</li>';return ev.map(e=>`<li><b>${esc(EVT[e.event]||e.event)}</b> <span class="mut">· ${dt(e.created_at)}${e.actor_id?' · '+pname(e.actor_id):''}</span></li>`).join('')||'<li class="mut">No activity yet</li>'}
@@ -1340,7 +1415,11 @@ document.addEventListener('click',async e=>{
   case 'unselect':await call('unselect_worker',{p_job:id},'Selection undone — you can choose another applicant');return;
   case 'confirmbooking':await call('confirm_booking',{p_job:id},'Booking confirmed and locked. The exact address is now visible.');return;
   case 'declinebooking':await call('decline_booking',{p_job:id},'You declined the booking');S.detail=null;renderAll();return;
-  case 'confirmdone':{if(!await call('confirm_completion',{p_job:id},'Task completed. Opening payment…'))return;const l=S.ledger.find(x=>x.job_id===id&&x.kind==='worker_payout');if(l)payEntry(l);return}
+  case 'confirmdone':{if(funded(id)){await call('confirm_completion',{p_job:id},'Task completed. Releasing the payment to the worker…');return}if(!await call('confirm_completion',{p_job:id},'Task completed. Opening payment…'))return;const l=S.ledger.find(x=>x.job_id===id&&x.kind==='worker_payout');if(l)payEntry(l);return}
+  case 'gwpay':payNow(id,a);return;
+  case 'gwcancel':{if(await call('cancel_paid_booking',{p_job:id,p_reason:($('gwWhy')?.value||'').trim()},funded(id)?'Booking cancelled. Your refund is on its way.':'Booking cancelled.')){S.detail=null;renderAll()}return}
+  case 'gwcheckpo':{const d=await payFn({action:'check_payout'});toast(d.error||(d.account?.status==='active'?'✅ Payout account verified':'Still verifying — try again in a few minutes'));await loadAll();return}
+  case 'gopayout':S.detail=null;goTab('earn');setTimeout(()=>$('sec-payout')?.scrollIntoView({block:'start'}),100);return;
   case 'payupi':{const l=S.ledger.find(x=>x.id===entry);if(l)payEntry(l);return}
   case 'markpaid':await call('mark_paid',{p_entry:entry},'Marked as paid. The receiver will confirm.');return;
   case 'received':await call('confirm_received',{p_entry:entry},'Payment confirmed. Thank you!');return;
@@ -1361,7 +1440,15 @@ async function upload(bucket,file){
  const {error}=await sb.storage.from(bucket).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
  if(error)throw error;return path;
 }
+$('body').addEventListener('change',e=>{if(e.target.name==='poM'){const bank=e.target.value==='bank';const u=$('poUpi'),b=$('poBank');if(u)u.hidden=bank;if(b)b.hidden=!bank}});
 $('body').addEventListener('submit',async e=>{
+ if(e.target.id==='payoutForm'){e.preventDefault();const f=e.target,m=f.querySelector('[name=poM]:checked')?.value||'upi',err=$('poErr');err.textContent='';
+  const body={action:'setup_payout',method:m,account_holder:$('poName').value.trim(),pan:$('poPan').value.trim()};
+  if(m==='upi'){body.vpa=$('poVpa').value.trim();if(!UPI_RE.test(body.vpa)){err.textContent='That UPI ID does not look right (e.g. name@okhdfc)';return}}
+  else{body.account_number=$('poAcc').value.replace(/\s+/g,'');body.ifsc=$('poIfsc').value.trim().toUpperCase();if(!/^\d{6,20}$/.test(body.account_number)){err.textContent='Enter a valid account number';return}if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(body.ifsc)){err.textContent='That IFSC does not look right';return}}
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;const d=await payFn(body);btn.disabled=false;
+  if(d.error){err.textContent=d.error;return}
+  toast(d.account?.status==='active'?'✅ Payout details saved':'Saved. Cashfree is verifying your account.');await loadAll();return}
  e.preventDefault();const f=e.target,id=+f.dataset.id;
  if(f.id==='homeSearch'){const q=$('hq').value.trim(),d=ls.get('nb-draft',{});if(q){d.title=q.charAt(0).toUpperCase()+q.slice(1);const c=guessCat(q);if(c)d.cat=c;ls.set('nb-draft',d)}S.tab='post';renderAll();window.scrollTo(0,0);setTimeout(()=>$(q?'jDesc':'jTitle')?.focus(),50);return}
  if(f.id==='postForm'){
@@ -1447,10 +1534,10 @@ async function loadAdmin(){
   sb.from('ledger').select('*').order('created_at',{ascending:false}),sb.from('kyc_submissions').select('*').order('created_at',{ascending:false}),sb.from('disputes').select('*').order('created_at',{ascending:false}),
   sb.from('support_requests').select('*').order('created_at',{ascending:false}),sb.from('categories').select('*').order('sort'),sb.from('app_settings').select('*'),sb.from('bookings').select('*'),
   sb.from('assistant_knowledge').select('id,question,answer,source,source_id,enabled,uses,updated_at').order('id',{ascending:false}),sb.from('assistant_messages').select('id,user_id,role,content,ticket_id,created_at').order('id',{ascending:false}).limit(100),
-  sb.from('kyc_digilocker').select('*').order('id',{ascending:false}).limit(300)]);
+  sb.from('kyc_digilocker').select('*').order('id',{ascending:false}).limit(300),sb.from('payments').select('*').order('id',{ascending:false}).limit(500)]);
  const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);if(/Admins only/.test(bad.error.message)){S.profile.is_admin=false;$('adminBtn').hidden=true;setView('app')}return}
- const [adm,aud,u,j,ap,l,k,d,sp,c,set,bk,kb,am,dl]=r.map(x=>x.data);
- A.admins=adm;A.audit=aud;A.users=u;A.data={jobs:j,apps:ap,ledger:l,kyc:k,disputes:d,support:sp,cats:c,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),bookings:Object.fromEntries(bk.map(b=>[b.job_id,b])),kb,amsg:am,dl};
+ const [adm,aud,u,j,ap,l,k,d,sp,c,set,bk,kb,am,dl,pays]=r.map(x=>x.data);
+ A.admins=adm;A.audit=aud;A.users=u;A.data={jobs:j,apps:ap,ledger:l,kyc:k,disputes:d,support:sp,cats:c,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),bookings:Object.fromEntries(bk.map(b=>[b.job_id,b])),kb,amsg:am,dl,payments:pays||[]};
  u.forEach(x=>S.people[x.id]=Object.assign(S.people[x.id]||{},x));renderAdmin();
 }
 const TK_ST={open:'Open',in_progress:'In progress',waiting:'Waiting on user',resolved:'Resolved',closed:'Closed'};
@@ -1559,6 +1646,12 @@ function renderAdmin(){
   ${A.view===j.id?`<tr><td colspan="9"><div class="sheet soft" id="aview">Loading…</div></td></tr>`:''}`).join('')}</tbody></table></div>`;
  }
  if(T==='ledger'){const comm=D.ledger.filter(x=>x.kind==='platform_commission');
+  const PY=D.payments,psum=(f,k='amount')=>PY.filter(f).reduce((s,x)=>s+Number(x[k]),0);
+  const PST={created:'Checkout started',paid:'Held',failed:'Failed',expired:'Not completed',release_due:'Releasing',released:'Released',refund_due:'Refund queued',refunded:'Refunded'};
+  h+=`<div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Online payments (Cashfree) · ${D.settings.payments_mode==='gateway'?'On':'Off'}</b><button class="btn ghost sm" data-aact="gwsync">Run payment sync</button></div>
+  <div class="kpis" style="margin-top:8px"><div><span class="mut sm">Held for open bookings</span><b>${rs(psum(x=>['paid','release_due'].includes(x.status)))}</b></div><div><span class="mut sm">Released to workers</span><b>${rs(psum(x=>x.status==='released','worker_amount'))}</b></div><div><span class="mut sm">NeighborBee fees earned</span><b>${rs(psum(x=>x.status==='released','platform_amount'))}</b></div><div><span class="mut sm">Refunded</span><b>${rs(psum(x=>['refund_due','refunded'].includes(x.status)))}</b></div></div>
+  ${PY.length?`<div class="scroll"><table class="t stack"><thead><tr><th>Date</th><th>Task</th><th>Poster</th><th>Worker</th><th>Paid</th><th>Worker share</th><th>Status</th><th>Order</th><th></th></tr></thead><tbody>${PY.map(p=>{const jj=D.jobs.find(x=>x.id===p.job_id);return `<tr><td data-l="Date">${dt(p.created_at)}</td><td data-l="Task">#${p.job_id} ${esc(jj?.title||'')}</td><td data-l="Poster">${uname(p.payer_id)}</td><td data-l="Worker">${uname(p.worker_id)}</td><td data-l="Paid">${rs(p.amount)}</td><td data-l="Worker share">${rs(p.worker_amount)}</td><td data-l="Status">${PST[p.status]||p.status}${p.message?`<br><span class="mut sm">${esc(p.message)}</span>`:''}</td><td data-l="Order"><span class="mut sm">${esc(p.order_id)}</span></td>
+   <td>${['paid','release_due'].includes(p.status)?`<button class="btn ghost sm" data-aact="gwrefund" data-id="${p.id}">Refund</button>`:''}${['release_due','refund_due'].includes(p.status)&&p.attempts?`<button class="btn ghost sm" data-aact="gwretry" data-id="${p.id}">Retry</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut sm">No online payments yet.</p>'}</div>`;
   h+=`<div class="kpis"><div><span class="mut sm">Commission confirmed</span><b>${rs(sum(comm,x=>x.status==='confirmed'))}</b></div><div><span class="mut sm">Commission marked paid</span><b>${rs(sum(comm,x=>x.status==='paid'))}</b><span class="mut sm">confirm once received</span></div><div><span class="mut sm">Commission due</span><b>${rs(sum(comm,x=>x.status==='due'))}</b></div><div><span class="mut sm">Worker payouts</span><b>${rs(sum(D.ledger,x=>x.kind==='worker_payout'))}</b><span class="mut sm">${rs(sum(D.ledger,x=>x.kind==='worker_payout'&&x.status==='confirmed'))} confirmed by workers</span></div></div>
   <div class="scroll"><table class="t stack"><thead><tr><th>Date</th><th>Task</th><th>Type</th><th>Payer</th><th>Payee</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
   ${D.ledger.map(l=>{const j=D.jobs.find(x=>x.id===l.job_id);return `<tr><td data-l="Date">${dt(l.created_at)}</td><td data-l="Task">#${l.job_id} ${esc(j?.title||'')}</td><td data-l="Type">${l.kind==='platform_commission'?'Commission (10%)':'Worker payout (90%)'}</td><td data-l="Payer">${uname(l.payer_id)}</td><td data-l="Payee">${l.payee_id?uname(l.payee_id):'NeighborBee'}</td><td data-l="Amount" class="n"><b>${rs(l.amount)}</b></td><td data-l="Status">${st(LED_ST,l.status)}${l.note?`<div class="mut sm">${esc(l.note)}</div>`:''}</td>
@@ -1594,6 +1687,11 @@ function renderAdmin(){
   <label class="f" for="setUpi">NeighborBee UPI ID (receives the commission)</label><input class="i" id="setUpi" placeholder="neighborbee@okaxis" value="${esc(D.settings.platform_upi||'')}" autocapitalize="off">
   <label class="f" for="setName">Payee name shown in UPI apps</label><input class="i" id="setName" value="${esc(D.settings.platform_name||'NeighborBee')}">
   <div class="btns"><button class="btn" data-aact="savesettings">Save settings</button></div></div>
+  <div class="sheet"><b>How posters pay</b><p class="mut sm" style="margin:4px 0 0">Online: the poster pays NeighborBee through Cashfree when the booking is confirmed; ${100-Number(D.settings.commission_pct||10)}% is released to the worker on completion. Direct UPI: the poster pays the worker and NeighborBee separately after the work. Bookings keep the method that was on when they were confirmed.</p>
+  <label class="f" for="setPayMode">Payment method</label><select class="i" id="setPayMode"><option value="upi" ${D.settings.payments_mode!=='gateway'?'selected':''}>Direct UPI (two payments after the work)</option><option value="gateway" ${D.settings.payments_mode==='gateway'?'selected':''}>Online through Cashfree (held, then split ${100-Number(D.settings.commission_pct||10)}:${D.settings.commission_pct||10})</option></select>
+  <span class="f">Checkout options</span><div>${[['upi','UPI'],['cc','Credit card'],['dc','Debit card'],['nb','Net banking'],['app','Wallets']].map(([k,l])=>`<label class="sm" style="margin-right:12px"><input type="checkbox" class="gwm" value="${k}" ${(D.settings.gateway_methods||'upi').split(',').includes(k)?'checked':''}> ${l}</label>`).join('')}</div>
+  <p class="mut sm" style="margin:4px 0 0">UPI only keeps fees lowest (UPI payments up to ₹2,000 carry no MDR).</p>
+  <div class="btns"><button class="btn" data-aact="savepay">Save payment method</button></div></div>
   <div class="sheet"><b>Task categories</b><p class="mut sm" style="margin:4px 0 0">Inactive categories stay on old tasks but can't be chosen for new ones.</p>
   <div class="scroll"><table class="t"><thead><tr><th>Key</th><th>Label</th><th>Order</th><th>Active</th><th></th></tr></thead><tbody>
   ${D.cats.map(c=>`<tr><td>${esc(c.key)}</td><td><input class="i" id="cl-${esc(c.key)}" value="${esc(c.label)}"></td><td><input class="i" id="cs-${esc(c.key)}" type="number" value="${c.sort}" style="width:80px"></td><td><input type="checkbox" id="ca-${esc(c.key)}" ${c.active?'checked':''}></td><td><button class="btn ghost sm" data-aact="savecat" data-key="${esc(c.key)}">Save</button></td></tr>`).join('')}
@@ -1668,6 +1766,12 @@ $('vAdmin').addEventListener('click',async e=>{
   case 'tkresolve':if(v('tkRes').length<5){toast('Write what was done to resolve it');$('tkRes').focus();return}await acall('admin_ticket_resolve',{p_id:id,p_resolution:v('tkRes')},'Ticket resolved — the user is notified and Bee learned the answer');return;
   case 'tkclose':await acall('admin_ticket_update',{p_id:id,p_status:'closed',p_priority:null,p_category:null,p_assignee:null},'Ticket closed');return;
   case 'tkreopen':await acall('admin_ticket_update',{p_id:id,p_status:'open',p_priority:null,p_category:null,p_assignee:null},'Ticket reopened');return;
+  case 'gwsync':{a.disabled=true;const d=await payFn({action:'reconcile'});a.disabled=false;if(d.error){toast(d.error);return}toast(`Sync done · ${d.paid||0} paid, ${d.released||0} released, ${d.refunded||0} refunded, ${d.expired||0} expired${d.errors?.length?' · '+d.errors.length+' problem(s): '+d.errors[0]:''}`);await loadAdmin();return}
+  case 'gwrefund':{if(!await acall('admin_payment_action',{p_id:id,p_action:'refund'},null))return;const d=await payFn({action:'reconcile'});toast(d.error||(d.refunded?'Refund started':'Refund queued'));await loadAdmin();return}
+  case 'gwretry':{if(!await acall('admin_payment_action',{p_id:id,p_action:'retry'},null))return;const d=await payFn({action:'reconcile'});toast(d.error||(d.errors?.length?d.errors[0]:'Done'));await loadAdmin();return}
+  case 'savepay':{const mode=v('setPayMode'),ms=[...document.querySelectorAll('.gwm:checked')].map(x=>x.value).join(',');if(!ms){toast('Pick at least one checkout option');return}
+   if(mode==='gateway'){const c=await payFn({action:'config'});if(c.error){toast(c.error);return}if(!c.configured){toast('Cashfree Payment Gateway keys are not set on the server yet.');return}}
+   if(await acall('admin_set_setting',{p_key:'gateway_methods',p_value:ms},null)&&await acall('admin_set_setting',{p_key:'payments_mode',p_value:mode},mode==='gateway'?'Online payments are on':'Direct UPI payments are on')){S.settings.payments_mode=mode;S.settings.gateway_methods=ms;loadAll()}return}
   case 'savesettings':{const upi=v('setUpi');if(upi&&!UPI_RE.test(upi)){toast('That UPI ID does not look right');return}if(await acall('admin_set_setting',{p_key:'platform_upi',p_value:upi},null))await acall('admin_set_setting',{p_key:'platform_name',p_value:v('setName')||'NeighborBee'},'Settings saved');S.settings.platform_upi=upi;return}
   case 'savecat':{const k=a.dataset.key;await acall('admin_upsert_category',{p_key:k,p_label:v('cl-'+k),p_active:$('ca-'+k).checked,p_sort:+v('cs-'+k)||0},'Category saved');return}
   case 'addcat':{const k=v('cl-new-key').toLowerCase();if(!/^[a-z_]{2,30}$/.test(k)||!v('cl-new')){toast('Key: 2–30 lowercase letters/underscores, and a label');return}await acall('admin_upsert_category',{p_key:k,p_label:v('cl-new'),p_active:$('ca-new').checked,p_sort:+v('cs-new')||50},'Category added');return}
