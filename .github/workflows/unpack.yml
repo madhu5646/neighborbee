@@ -1,0 +1,25 @@
+name: Unpack app files
+
+# One-time helper: expands mobile-bundle.b64 (added through the GitHub website) into the repo.
+on:
+  push:
+    branches: [main]
+    paths: ["mobile-bundle.b64"]
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Expand bundle and commit
+        run: |
+          base64 -d mobile-bundle.b64 | tar xzf -
+          git rm -q mobile-bundle.b64
+          git config user.name "neighborbee-bot"
+          git config user.email "neighbourbee@neighborbee.in"
+          git add -A
+          git commit -m "Add mobile app project, privacy policy and terms"
+          git push
