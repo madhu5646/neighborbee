@@ -332,7 +332,7 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);display:flex;
 @media(max-width:560px){
  header.top{gap:8px;padding:8px 12px}
  body.signed .logo{display:none}
- .logo{font-size:18px}.logo svg{width:28px;height:28px}
+ .logo{font-size:18px}.logo svg,.logo img{width:28px;height:28px}
  .chip{padding:5px 10px;font-size:12.5px;min-height:34px}
  .role button{padding:5px 10px;font-size:12px}
  .hide-s{display:none!important}
@@ -439,7 +439,7 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
 </head>
 <body>
 <header class="top" id="top">
-  <a class="logo" href="./" aria-label="NeighborBee home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><use href="#bee"/></svg><span>Neighbor<b>Bee</b></span></a>
+  <a class="logo" href="./" aria-label="NeighborBee home"><img src="logo-mark.png" width="34" height="34" alt="" style="border-radius:9px;display:block"><span>Neighbor<b>Bee</b></span></a>
   <button class="loc" id="locBtn" type="button" hidden aria-label="Your locality — tap to use your current location"><small id="locKicker">Help nearby</small><b><span id="locName">—</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></b></button>
   <span class="sp"></span>
   <div class="role" id="roleSw" role="group" aria-label="Mode" hidden><button type="button" data-role="poster" aria-pressed="true">Hire</button><button type="button" data-role="worker" aria-pressed="false">Earn</button></div>
