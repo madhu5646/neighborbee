@@ -18,18 +18,18 @@
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#FBF8F1"
+    "backgroundColor": "#0E1D29"
   },
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#FBF8F1",
+    "backgroundColor": "#0E1D29",
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1200,
       "launchAutoHide": true,
-      "backgroundColor": "#FFF6D6",
+      "backgroundColor": "#0E1D29",
       "showSpinner": false
     },
     "StatusBar": {
