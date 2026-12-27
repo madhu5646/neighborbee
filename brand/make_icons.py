@@ -1,6 +1,7 @@
 """Builds every NeighborBee icon from the logo image in brand/ (the newest .png/.jpg/.jpeg there).
 Writes to the repo root: icon-192.png, icon-512.png, maskable-512.png, apple-touch-icon.png,
-logo-mark.png (header) and logo.png (full logo with name). Run: python brand/make_icons.py"""
+logo-mark.png (header), logo.png (full logo with name), favicon.ico, favicon-48.png
+and og-image.png (1200x630 link preview). Run: python brand/make_icons.py"""
 import glob, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -54,6 +55,15 @@ mark.putalpha(mask)
 mark.save(os.path.join(root, "logo-mark.png"), optimize=True)
 full.thumbnail((800, 800), Image.LANCZOS)
 save(full, "logo.png", 96)
+# favicons for browsers and Google Search (multiples of 48px), and a share-preview image
+fav = square(emblem, 256, 0.86)
+fav.save(os.path.join(root, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
+save(fav.resize((48, 48), Image.LANCZOS), "favicon-48.png")
+og = Image.new("RGB", (1200, 630), bg)
+art = full.copy()
+art.thumbnail((560, 560), Image.LANCZOS)
+og.paste(art, ((1200 - art.width) // 2, (630 - art.height) // 2))
+save(og, "og-image.png", 96)
 with open(os.path.join(here, "background.txt"), "w") as f:
     f.write("#%02X%02X%02X\n" % bg)
 print("icons written; background", "#%02X%02X%02X" % bg)
