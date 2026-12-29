@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>NeighborBee Admin</title>
+<link rel="icon" href="/favicon.ico">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f6f3ea;color:#1a1710;display:grid;place-items:center;min-height:100vh}p{opacity:.7}</style>
+</head>
+<body>
+<p id="msg">Loading NeighborBee Admin…</p>
+<script>
+/* The admin portal runs the same code as neighborbee.in, started in admin-only mode
+   with its own sign-in session. Only accounts with admin access can get in. */
+(async()=>{
+  try{
+    const r=await fetch('/index.html',{cache:'no-cache'});
+    if(!r.ok)throw new Error(r.status);
+    let h=await r.text();
+    h=h.replace(/<head>/i,'<head><base href="/"><meta name="robots" content="noindex,nofollow"><script>window.NB_PORTAL="admin"<\/script>')
+       .replace(/<title>[^<]*<\/title>/i,'<title>NeighborBee Admin</title>')
+       .replace(/<link rel="manifest"[^>]*>/i,'');
+    document.open();document.write(h);document.close();
+  }catch(e){document.getElementById('msg').textContent='Could not load the admin portal. Check your connection and refresh.'}
+})();
+</script>
+</body>
+</html>
