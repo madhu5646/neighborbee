@@ -445,6 +445,9 @@ tr.tkr{cursor:pointer}tr.tkr:hover td{background:var(--soft)}
 @media(max-width:560px){.abco{grid-template-columns:1fr;gap:2px}.abco dd{margin-bottom:12px}.abco dd:last-child{margin-bottom:0}}
 .ablink{display:block;margin:22px auto 0;border:0;background:none;color:var(--mut);font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:6px 14px}
 @media(max-width:1100px){#aboutBtn{display:none}}
+body.portal-user #adminBtn,body.portal-user #toAdmin{display:none!important}
+body.portal-admin #locBtn,body.portal-admin #roleSw,body.portal-admin #earnChip,body.portal-admin #aboutBtn,body.portal-admin #installBtn,body.portal-admin #beeTop,body.portal-admin #beeFab,body.portal-admin #beeChat,body.portal-admin #avatarBtn,body.portal-admin #signOutBtn,body.portal-admin #foot{display:none!important}
+body.portal-admin #vAuth .land>div:first-child{display:none}body.portal-admin #vAuth .land{grid-template-columns:minmax(0,440px);justify-content:center;min-height:calc(100vh - 140px);align-content:center}
 .abco a,#foot a,.abin p a{color:inherit;text-underline-offset:3px}
 </style>
 <script src="config.js"></script>
@@ -637,6 +640,8 @@ const st=(map,s)=>`<span class="status s-${esc(s)}">${esc(map[s]||s)}</span>`;
 const vb=p=>p&&p.kyc_status==='verified'?`<span class="vbadge" title="KYC verified"><svg><use href="#shield"/></svg>Verified</span>`:'';
 const initials=s=>esc(String(s||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
 
+const PORTAL=window.NB_PORTAL==='admin'?'admin':'user';document.body.classList.add('portal-'+PORTAL);
+if(PORTAL==='user'&&location.hash==='#admin')location.replace('/admin/');
 const CFG=window.NB_CONFIG||{};
 if(!CFG.url||!CFG.anonKey||!window.supabase){show('vSetup');}
 else{
@@ -644,7 +649,7 @@ let KYC_RETURN=/[?&]kyc=return/.test(location.search);
 let PAY_RETURN=/[?&]pay=return/.test(location.search)?new URLSearchParams(location.search).get('order_id'):null;
 window.NB_ABOUT=location.hash==='#about';
 const RECOVERY_LINK=/type=recovery/.test(location.hash),LINK_ERR=/error_description=([^&]+)/.exec(location.hash);
-const sb=window.supabase.createClient(CFG.url,CFG.anonKey);
+const sb=window.supabase.createClient(CFG.url,CFG.anonKey,PORTAL==='admin'?{auth:{storageKey:'nb-admin-auth'}}:{});
 const FRESH=()=>({payments:[],payout:null,track:{},codes:{},startst:{},dl:null,contacts:{},jobs:[],exact:{},apps:[],bookings:{},ledger:[],rated:new Set(),stats:null,mine:{},counts:{},people:{},kyc:[],disputes:[],support:[],ustats:{},
   cats:[],settings:{},detail:null,chat:{},events:{},pick:null,editing:null,selecting:null,admin:{tab:'overview',users:[],data:{}},prevStatus:{}});
 const S=Object.assign(FRESH(),{user:null,profile:null,role:ls.get('nb-role','poster'),tab:null,view:'app',pos:ls.get('nb-pos',DEFAULT_POS),
@@ -668,9 +673,9 @@ function setMode(up){signUp=up;$('modeIn').setAttribute('aria-pressed',!up);$('m
  $('authBtn').textContent=up?'Create account':'Sign in';$('aPass').autocomplete=up?'new-password':'current-password';$('authErr').textContent=''}
 $('modeIn').onclick=()=>setMode(false);$('modeUp').onclick=()=>setMode(true);
 let adminLogin=false,adminLoginErr='';
-function authView(v){const m=v===true?'admin':v===false||!v?'user':v,admin=m==='admin';
+function authView(v){let m=v===true?'admin':v===false||!v?'user':v;if(PORTAL==='admin'&&m==='user')m='admin';if(PORTAL==='user'&&m==='admin')m='user';const admin=m==='admin';
  $('vAuth').classList.toggle('adminmode',m!=='user');$('userAuth').hidden=m!=='user';$('adminAuth').hidden=!admin;$('forgotAuth').hidden=m!=='forgot';$('resetAuth').hidden=m!=='reset';
- $('adErr').textContent='';try{history.replaceState(null,'',admin?'#admin':location.pathname+location.search)}catch(e){}
+ $('adErr').textContent='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  const f={admin:'adEmail',forgot:'fpEmail',reset:'rpPass'}[m];if(f)setTimeout(()=>$(f).focus(),50)}
 let recovering=RECOVERY_LINK;
 document.addEventListener('click',e=>{if(e.target.closest('[data-forgot]')){const em=($('aEmail').value||$('adEmail').value).trim();$('fpEmail').value=em;$('fpMsg').textContent='';$('fpMsg').style.color='';authView('forgot')}});
@@ -692,7 +697,7 @@ $('resetForm').addEventListener('submit',async e=>{
  $('rpPass').value='';$('rpPass2').value='';recovering=false;toast('Password updated — you are signed in');
  const {data}=await sb.auth.getSession();S.user=null;onSession(data.session);
 });
-$('toAdmin').onclick=()=>authView(true);$('toUser').onclick=()=>authView(false);
+$('toAdmin').onclick=()=>authView(true);$('toUser').onclick=()=>{location.href='/'};if(PORTAL==='admin')$('toUser').textContent='← Go to the NeighborBee app';
 window.addEventListener('hashchange',e=>{if(/#about$/.test(e.oldURL)||/#about$/.test(e.newURL))return;if(!S.user)authView(location.hash==='#admin')});
 $('adminForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('adBtn');btn.disabled=true;$('adErr').textContent='';adminLogin=true;
@@ -721,8 +726,8 @@ async function onSession(session){
  if(!u){tripStopWatch();trackLayer.clearLayers();if(channel){sb.removeChannel(channel);channel=null}clearTimeout(loadAll.t);Object.assign(S,FRESH(),{profile:null});markers.clearLayers();$('adminBtn').hidden=true;setMode(false);show('vAuth');$('foot').hidden=false;authView(!!adminLoginErr||location.hash==='#admin');if(adminLoginErr){$('adErr').textContent=adminLoginErr;adminLoginErr=''}return}
  const {data,error}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
  if(error){toast(error.message);return}
- if(adminLogin){adminLogin=false;
-  if(!data||!data.is_admin||data.suspended){adminLoginErr=data?.suspended?'This account is suspended.':'This account does not have admin access. Use the user sign in instead.';S.user=null;await sb.auth.signOut();return}
+ if(adminLogin||PORTAL==='admin'){adminLogin=false;
+  if(!data||!data.is_admin||data.suspended){adminLoginErr=data?.suspended?'This account is suspended.':'This account does not have admin access. Customers and workers sign in at neighborbee.in.';S.user=null;await sb.auth.signOut();return}
   S.view='admin';$('adPass').value=''}
  if(!data){$('pfName').value=u.user_metadata?.full_name||'';show('vProfile');return}
  S.profile=data;startApp();
@@ -738,9 +743,9 @@ $('profForm').addEventListener('submit',async e=>{
 
 /* ---------- start ---------- */
 function startApp(){
- $('adminBtn').hidden=!isAdmin();
+ $('adminBtn').hidden=PORTAL!=='admin';
  if(!S.tab)S.tab=S.role==='poster'?'home':'find';
- setView((S.view==='admin'||location.hash==='#admin')&&isAdmin()?'admin':'app');
+ setView(PORTAL==='admin'?'admin':'app');
  if(!map){
   map=L.map('map').setView([S.pos.lat,S.pos.lng],13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
@@ -749,12 +754,12 @@ function startApp(){
   $('locateBtn').onclick=()=>locate(true);
  }
  setTimeout(()=>map.invalidateSize(),60);
- locate(false);loadAll();
+ if(PORTAL==='user')locate(false);loadAll();
  if(!channel){channel=sb.channel('nb-live');channel.on('postgres_changes',{event:'*',schema:'public',table:'job_tracking'},p=>{const r=p.new&&p.new.job_id?p.new:null;if(r){S.track[r.job_id]=r;trackRefresh(r.job_id)}});
   ['jobs','job_applications','bookings','messages','ledger','disputes','job_start_codes','payments','payout_accounts'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(t==='messages'&&S.detail&&p.new?.job_id===S.detail)loadChat(S.detail);clearTimeout(loadAll.t);loadAll.t=setTimeout(loadAll,400)}));channel.subscribe()}
 }
-function setView(v){if(v==='admin'&&!isAdmin())v='app';S.view=v;show(v==='admin'?'vAdmin':'vApp');try{history.replaceState(null,'',v==='admin'?'#admin':location.pathname+location.search)}catch(e){}$('foot').hidden=true;$('adminBtn').textContent=v==='admin'?'Back to app':'Admin';if(v==='admin')loadAdmin();else setTimeout(()=>map&&map.invalidateSize(),60)}
-$('adminBtn').onclick=()=>setView(S.view==='admin'?'app':'admin');
+function setView(v){v=PORTAL==='admin'?'admin':'app';if(v==='admin'&&!isAdmin()){sb.auth.signOut();return}S.view=v;show(v==='admin'?'vAdmin':'vApp');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}$('foot').hidden=true;$('adminBtn').textContent='Sign out';if(v==='admin')loadAdmin();else setTimeout(()=>map&&map.invalidateSize(),60)}
+$('adminBtn').onclick=()=>sb.auth.signOut();
 $('roleSw').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;S.role=b.dataset.role;ls.set('nb-role',S.role);S.tab=S.role==='poster'?'home':'find';S.detail=null;S.editing=null;if(S.view==='admin')setView('app');renderAll();window.scrollTo(0,0)});
 const goTab=t=>{S.tab=t;S.detail=null;S.editing=null;if(S.view==='admin')setView('app');renderAll();window.scrollTo(0,0)};
 $('earnChip').onclick=()=>{if(S.role!=='worker'){S.role='worker';ls.set('nb-role','worker')}goTab('earn')};
@@ -991,7 +996,7 @@ async function loadAll(){
   cats:cat,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),kyc:ky,disputes:ds,support:sp,tmsgs,profile:me||S.profile});
  if(PAY_RETURN){const o=PAY_RETURN;PAY_RETURN=null;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}setTimeout(()=>payVerify(o),50)}
  if(KYC_RETURN){KYC_RETURN=false;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}setTimeout(()=>dlCheck(true),50)}
- $('adminBtn').hidden=!isAdmin();
+ $('adminBtn').hidden=PORTAL!=='admin';
  const ids=new Set();jobs.forEach(j=>{ids.add(j.poster_id);if(j.worker_id)ids.add(j.worker_id)});ar.forEach(a=>ids.add(a.worker_id));
  const need=[...ids].filter(id=>id&&!S.people[id]);
  if(need.length){const pp=await sb.from('profiles').select('id,full_name,area,skills,bio,kyc_status').in('id',need);if(!pp.error)pp.data.forEach(p=>S.people[p.id]=p)}
@@ -1552,13 +1557,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('beeChat').hidde
 /* ================= ADMIN CONSOLE ================= */
 const ATABS=[['overview','Overview'],['users','Users'],['kyc','KYC review'],['tasks','Tasks'],['ledger','Commission & ledger'],['disputes','Disputes'],['support','Tickets'],['assistant','AI assistant'],['settings','Settings'],['access','Access & security']];
 async function loadAdmin(){
- if(!isAdmin()){setView('app');return}const A=S.admin;
+ if(!isAdmin()){sb.auth.signOut();return}const A=S.admin;
  const r=await Promise.all([sb.rpc('admin_list_admins'),sb.from('admin_audit').select('*').order('created_at',{ascending:false}).limit(60),sb.rpc('admin_list_users'),sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(1000),sb.from('job_applications').select('id,job_id,worker_id,status'),
   sb.from('ledger').select('*').order('created_at',{ascending:false}),sb.from('kyc_submissions').select('*').order('created_at',{ascending:false}),sb.from('disputes').select('*').order('created_at',{ascending:false}),
   sb.from('support_requests').select('*').order('created_at',{ascending:false}),sb.from('categories').select('*').order('sort'),sb.from('app_settings').select('*'),sb.from('bookings').select('*'),
   sb.from('assistant_knowledge').select('id,question,answer,source,source_id,enabled,uses,updated_at').order('id',{ascending:false}),sb.from('assistant_messages').select('id,user_id,role,content,ticket_id,created_at').order('id',{ascending:false}).limit(100),
   sb.from('kyc_digilocker').select('*').order('id',{ascending:false}).limit(300),sb.from('payments').select('*').order('id',{ascending:false}).limit(500)]);
- const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);if(/Admins only/.test(bad.error.message)){S.profile.is_admin=false;$('adminBtn').hidden=true;setView('app')}return}
+ const bad=r.find(x=>x.error);if(bad){toast(bad.error.message);if(/Admins only/.test(bad.error.message)){adminLoginErr='This account no longer has admin access.';sb.auth.signOut()}return}
  const [adm,aud,u,j,ap,l,k,d,sp,c,set,bk,kb,am,dl,pays]=r.map(x=>x.data);
  A.admins=adm;A.audit=aud;A.users=u;A.data={jobs:j,apps:ap,ledger:l,kyc:k,disputes:d,support:sp,cats:c,settings:Object.fromEntries(set.map(s=>[s.key,s.value])),bookings:Object.fromEntries(bk.map(b=>[b.job_id,b])),kb,amsg:am,dl,payments:pays||[]};
  u.forEach(x=>S.people[x.id]=Object.assign(S.people[x.id]||{},x));renderAdmin();
